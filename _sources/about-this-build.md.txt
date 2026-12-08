@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-11-23 07:59 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/686f95c5da4e5fcaf943c7e518b2fc45284baf85"><code>686f95c</code></a> on branch <code>main</code>, for **kodokan 0.0.37** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:05 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/5b1700a8e514d0a3c760ec4c56379d5ce16a96ad"><code>5b1700a</code></a> on branch <code>main</code>, for **kodokan 0.0.38** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/kodokan/commit/686f95c5da4e5fcaf943c7e518b2fc45284baf85"><code>686f95c5da4e5fcaf943c7e518b2fc45284baf85</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/kodokan/commit/5b1700a8e514d0a3c760ec4c56379d5ce16a96ad"><code>5b1700a8e514d0a3c760ec4c56379d5ce16a96ad</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,15 +26,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>thorwhalen/kodokan</code> |
-| Run | <a href="https://github.com/thorwhalen/kodokan/actions/runs/45134920877">45134920877</a> |
+| Run | <a href="https://github.com/thorwhalen/kodokan/actions/runs/48035875094">48035875094</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>686f95c5da4e5fcaf943c7e518b2fc45284baf85</code> (in the history of the built commit) |
+| Event commit | <code>5b1700a8e514d0a3c760ec4c56379d5ce16a96ad</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.25 |
+| epythet | 0.2.26 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -53,14 +53,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/kodokan/0.0.37/">0.0.37</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/kodokan/0.0.38/">0.0.38</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/kodokan && cd kodokan
-git checkout 686f95c5da4e5fcaf943c7e518b2fc45284baf85
-pip install "epythet==0.2.25"
+git checkout 5b1700a8e514d0a3c760ec4c56379d5ce16a96ad
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

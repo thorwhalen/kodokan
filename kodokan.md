@@ -1,4 +1,4 @@
-> built 2026-11-23 07:59 UTC from 686f95c (main) · kodokan 0.0.37. Details: build_info.json
+> built 2026-12-08 10:05 UTC from 5b1700a (main) · kodokan 0.0.38. Details: build_info.json
 
 # index.html.md
 
@@ -1868,11 +1868,11 @@ training demo, so with few demos per technique the spread stays optimistic.
 
 ### Functions
 
-| [`loo_top_k_accuracy`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.loo_top_k_accuracy)(X, y, \*[, ks, groups, method])   | Leave-one-out (or leave-one-group-out) top-k accuracy of [`TechniqueRecognizer`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.TechniqueRecognizer).                                                                                                                                                                                          |
-|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`motion_segments`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.motion_segments)(pose_seq, \*[, min_peak_activity])   | Throw windows by motion energy ([`kodokan.segment.find_segments()`](_autosummary/kodokan.segment.html.md#kodokan.segment.find_segments)), keeping only those whose peak energy reaches `min_peak_activity` (an absolute floor: the hysteresis thresholds are quantiles, so an idle buffer still has "segments"). |
-| [`pooled_demo_descriptor`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.pooled_demo_descriptor)(pose_seq, start_s, ...)       | The default [`Featurizer`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.Featurizer): per-frame demo features, temporal-pyramid pooled.                                                                                                                                                                                              |
-| [`recognize_segments`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.recognize_segments)(pose_seq, recognizer, \*)         | Offline video mode: every detected throw in `pose_seq`, recognized.                                                                                                                                                                                                                                                     |
+| [`loo_top_k_accuracy`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.loo_top_k_accuracy)(X, y, \*[, ks, groups, ...])    | Leave-one-out (or leave-one-group-out) top-k accuracy of [`TechniqueRecognizer`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.TechniqueRecognizer).                                                                                                                                                                                          |
+|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`motion_segments`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.motion_segments)(pose_seq, \*[, min_peak_activity]) | Throw windows by motion energy ([`kodokan.segment.find_segments()`](_autosummary/kodokan.segment.html.md#kodokan.segment.find_segments)), keeping only those whose peak energy reaches `min_peak_activity` (an absolute floor: the hysteresis thresholds are quantiles, so an idle buffer still has "segments"). |
+| [`pooled_demo_descriptor`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.pooled_demo_descriptor)(pose_seq, start_s, ...)     | The default [`Featurizer`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.Featurizer): per-frame demo features, temporal-pyramid pooled.                                                                                                                                                                                              |
+| [`recognize_segments`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.recognize_segments)(pose_seq, recognizer, \*)       | Offline video mode: every detected throw in `pose_seq`, recognized.                                                                                                                                                                                                                                                     |
 
 ### Classes
 
@@ -2003,7 +2003,7 @@ Add one frame; return `(buffer, segment)` for each throw it closed.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`PoseSequence`](_autosummary/kodokan.pose.html.md#kodokan.pose.PoseSequence), [`Segment`](_autosummary/kodokan.segment.html.md#kodokan.segment.Segment)]]
 
-### kodokan.recognizer.loo_top_k_accuracy(X, y, , ks=(1, 3, 5), groups=None, method='lda')
+### kodokan.recognizer.loo_top_k_accuracy(X, y, , ks=(1, 3, 5), groups=None, method='lda', X_aug=None)
 
 Leave-one-out (or leave-one-group-out) top-k accuracy of [`TechniqueRecognizer`](_autosummary/kodokan.recognizer.html.md#kodokan.recognizer.TechniqueRecognizer).
 
@@ -2012,6 +2012,9 @@ best guesses, for each `k` in `ks`: the number the top-k app (#3) shows, next
 to top-1 from [`kodokan.recognize.loo_pooled_predict()`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.loo_pooled_predict). Pass `groups` (e.g.
 the source clip of each demo) to hold out whole groups. A held-out demo whose
 technique is absent from its training fold counts as a miss.
+
+`X_aug` is as in [`kodokan.recognize.loo_pooled_predict()`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.loo_pooled_predict): row `j` is an
+augmented copy of sample `j`, and only train-fold samples’ copies join a fold.
 
 ```pycon
 >>> rng = np.random.default_rng(0)
@@ -2825,7 +2828,7 @@ The distinct part keys of a name, in order of appearance.
 
 # About this build
 
-This documentation was built on **2026-11-23 07:59 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/686f95c5da4e5fcaf943c7e518b2fc45284baf85"><code>686f95c</code></a> on branch <code>main</code>, for **kodokan 0.0.37** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:05 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/5b1700a8e514d0a3c760ec4c56379d5ce16a96ad"><code>5b1700a</code></a> on branch <code>main</code>, for **kodokan 0.0.38** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2834,7 +2837,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/kodokan/commit/686f95c5da4e5fcaf943c7e518b2fc45284baf85"><code>686f95c5da4e5fcaf943c7e518b2fc45284baf85</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/kodokan/commit/5b1700a8e514d0a3c760ec4c56379d5ce16a96ad"><code>5b1700a8e514d0a3c760ec4c56379d5ce16a96ad</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2845,15 +2848,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/kodokan</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/kodokan/actions/runs/45134920877">45134920877</a>   |
+| Run          | <a href="https://github.com/thorwhalen/kodokan/actions/runs/48035875094">48035875094</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>686f95c5da4e5fcaf943c7e518b2fc45284baf85</code> (in the history of the built commit) |
+| Event commit | <code>5b1700a8e514d0a3c760ec4c56379d5ce16a96ad</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2872,14 +2875,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/kodokan/0.0.37/">0.0.37</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/kodokan/0.0.38/">0.0.38</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/kodokan && cd kodokan
-git checkout 686f95c5da4e5fcaf943c7e518b2fc45284baf85
-pip install "epythet==0.2.25"
+git checkout 5b1700a8e514d0a3c760ec4c56379d5ce16a96ad
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

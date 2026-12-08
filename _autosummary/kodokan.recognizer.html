@@ -30,8 +30,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
@@ -39,12 +39,12 @@
     <link rel="stylesheet" type="text/css" href="../_static/epythet.css?v=11616352" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=aa2ad26f"></script>
+    <script src="../_static/documentation_options.js?v=423071ad"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.37" />
+  <meta name="docsearch:version" content="0.0.38" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -449,7 +449,7 @@ training demo, so with few demos per technique the spread stays optimistic.</p>
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognizer.loo_top_k_accuracy" title="kodokan.recognizer.loo_top_k_accuracy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loo_top_k_accuracy</span></code></a>(X, y, *[, ks, groups, method])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognizer.loo_top_k_accuracy" title="kodokan.recognizer.loo_top_k_accuracy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loo_top_k_accuracy</span></code></a>(X, y, *[, ks, groups, ...])</p></td>
 <td><p>Leave-one-out (or leave-one-group-out) top-k accuracy of <a class="reference internal" href="#kodokan.recognizer.TechniqueRecognizer" title="kodokan.recognizer.TechniqueRecognizer"><code class="xref py py-class docutils literal notranslate"><span class="pre">TechniqueRecognizer</span></code></a>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognizer.motion_segments" title="kodokan.recognizer.motion_segments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">motion_segments</span></code></a>(pose_seq, *[, min_peak_activity])</p></td>
@@ -661,13 +661,15 @@ as <code class="docutils literal notranslate"><span class="pre">fps</span></code
 
 <dl class="py function">
 <dt class="sig sig-object py" id="kodokan.recognizer.loo_top_k_accuracy">
-<span class="sig-prename descclassname"><span class="pre">kodokan.recognizer.</span></span><span class="sig-name descname"><span class="pre">loo_top_k_accuracy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1,</span> <span class="pre">3,</span> <span class="pre">5)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groups</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lda'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognizer.html#loo_top_k_accuracy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognizer.loo_top_k_accuracy" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">kodokan.recognizer.</span></span><span class="sig-name descname"><span class="pre">loo_top_k_accuracy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1,</span> <span class="pre">3,</span> <span class="pre">5)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groups</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lda'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_aug</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognizer.html#loo_top_k_accuracy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognizer.loo_top_k_accuracy" title="Link to this definition">#</a></dt>
 <dd><p>Leave-one-out (or leave-one-group-out) top-k accuracy of <a class="reference internal" href="#kodokan.recognizer.TechniqueRecognizer" title="kodokan.recognizer.TechniqueRecognizer"><code class="xref py py-class docutils literal notranslate"><span class="pre">TechniqueRecognizer</span></code></a>.</p>
 <p>The share of held-out demos whose true technique is among the recognizer’s <code class="docutils literal notranslate"><span class="pre">k</span></code>
 best guesses, for each <code class="docutils literal notranslate"><span class="pre">k</span></code> in <code class="docutils literal notranslate"><span class="pre">ks</span></code>: the number the top-k app (#3) shows, next
 to top-1 from <a class="reference internal" href="kodokan.recognize.html#kodokan.recognize.loo_pooled_predict" title="kodokan.recognize.loo_pooled_predict"><code class="xref py py-func docutils literal notranslate"><span class="pre">kodokan.recognize.loo_pooled_predict()</span></code></a>. Pass <code class="docutils literal notranslate"><span class="pre">groups</span></code> (e.g.
 the source clip of each demo) to hold out whole groups. A held-out demo whose
 technique is absent from its training fold counts as a miss.</p>
+<p><code class="docutils literal notranslate"><span class="pre">X_aug</span></code> is as in <a class="reference internal" href="kodokan.recognize.html#kodokan.recognize.loo_pooled_predict" title="kodokan.recognize.loo_pooled_predict"><code class="xref py py-func docutils literal notranslate"><span class="pre">kodokan.recognize.loo_pooled_predict()</span></code></a>: row <code class="docutils literal notranslate"><span class="pre">j</span></code> is an
+augmented copy of sample <code class="docutils literal notranslate"><span class="pre">j</span></code>, and only train-fold samples’ copies join a fold.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">],</span> <span class="mi">4</span><span class="p">)</span>
@@ -820,8 +822,8 @@ the hysteresis thresholds are quantiles, so an idle buffer still has “segments
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -833,7 +835,7 @@ the hysteresis thresholds are quantiles, so an idle buffer still has “segments
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
