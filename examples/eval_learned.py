@@ -124,7 +124,7 @@ def main():
 
         rec_method = "lda" if args.method == "pool_lda_knn" else "centroid"
         out["top_k_accuracy"] = loo_top_k_accuracy(
-            X, y, ks=args.topk, method=rec_method
+            X, y, ks=args.topk, method=rec_method, X_aug=X_aug
         )
     if tori_decisions:
         out["tori_heuristic"] = tori_decision_stats(tori_decisions)

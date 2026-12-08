@@ -167,3 +167,28 @@ def test_loo_top_k_accuracy_grows_with_k_and_respects_groups():
     assert acc[1] <= acc[2] <= acc[4] == 1.0
     # one group per technique: its technique is never in the training fold
     assert loo_top_k_accuracy(X, y, ks=(4,), groups=y, method="centroid") == {4: 0.0}
+
+
+def test_loo_top_k_accuracy_trains_on_copies_of_train_fold_samples_only(monkeypatch):
+    from kodokan.recognizer import TechniqueRecognizer, loo_top_k_accuracy
+
+    X = np.array([[0.0, 1], [1, 3], [5, 2], [7, 8]])
+    y = np.array(["a", "a", "b", "b"])
+    X_aug = X + 100  # every copy is recognisable
+    trained_on, fit = [], TechniqueRecognizer.fit
+
+    def spy(self, X_train, y_train):
+        rows = zip(np.asarray(X_train), y_train)
+        trained_on.append(sorted((row[0], str(label)) for row, label in rows))
+        return fit(self, X_train, y_train)
+
+    monkeypatch.setattr(TechniqueRecognizer, "fit", spy)
+    loo_top_k_accuracy(X, y, ks=(1,), method="centroid", X_aug=X_aug)
+    for i, seen in enumerate(trained_on):
+        others = [j for j in range(len(X)) if j != i]
+        # each once, and a copy carries its original's label
+        expected = [(A[j, 0], str(y[j])) for A in (X, X_aug) for j in others]
+        assert seen == sorted(expected)
+    assert len(trained_on) == len(X)
+    with pytest.raises(ValueError):
+        loo_top_k_accuracy(X, y, X_aug=X_aug[:2])
