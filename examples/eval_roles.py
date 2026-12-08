@@ -13,6 +13,10 @@ Prints one JSON line per (representation, mirror), with accuracy and its *paired
 bootstrap difference from ``tori`` without mirroring, so that two arms are compared on
 the same demos. Within-clip leave-one-out: upper bounds, as in ``eval_learned.py``.
 
+The demos are those where *both* people have at least 4 usable frames (``eval_learned.py``
+asks this of tori only), so ``n`` here can be smaller and the ``tori`` accuracy is not
+directly comparable with its ``tori_angles_pos``; ``dropped`` counts the demos left out.
+
 Read the two-person arms with ``lda_knn`` and mirroring with care: they have 1176
 features against about 1500 training rows in 131 classes, where an unregularised LDA
 does badly. Compare representations with ``--method centroid`` as well.
@@ -59,9 +63,10 @@ def person_feature(kp, p):
 
 
 def load_pairs():
-    """``(tori_features, uke_features)`` per demo, and the technique label of each."""
+    """``(tori_features, uke_features)`` per demo, the technique label of each, and how many
+    demos were dropped because one person had too few usable frames."""
     ps, ss = store.pose_store(), store.segments_store()
-    pairs, labels, n_classes = [], [], 0
+    pairs, labels, n_classes, dropped = [], [], 0, 0
     for vid in sorted(ps):
         seq = ps[vid]
         rec = ss[vid] if vid in ss else {}
@@ -73,19 +78,25 @@ def load_pairs():
             if len(kp) == 0:
                 continue
             tori = tori_index(seq, d["start_s"], d["end_s"])
+            # uke is "the other" slot only when there are two (pose and track can keep more)
+            assert kp.shape[1] == 2, f"expected two person slots, got {kp.shape[1]}"
             pair = (person_feature(kp, tori), person_feature(kp, 1 - tori))
             if min(map(len, pair)) >= 4:
                 found.append(pair)
+            else:
+                dropped += 1
         if len(found) >= 3:
             pairs.extend(found)
             labels.extend([n_classes] * len(found))
             n_classes += 1
-    return pairs, np.array(labels)
+    return pairs, np.array(labels), dropped
 
 
 def paired_difference(correct, baseline, *, n_boot, seed=0):
     """Mean accuracy difference on the same demos, with a 95% bootstrap interval."""
     diff = correct.astype(float) - baseline.astype(float)
+    if n_boot <= 0:  # 0 skips the bootstrap, as in eval_learned.py
+        return {"difference": round(float(diff.mean()), 3), "ci95": None}
     draws = np.random.default_rng(seed).integers(0, len(diff), (n_boot, len(diff)))
     low, high = np.percentile(diff[draws].mean(axis=1), [2.5, 97.5])
     return {
@@ -102,7 +113,7 @@ def main():
     ap.add_argument("--n-boot", type=int, default=10000)
     args = ap.parse_args()
 
-    pairs, y = load_pairs()
+    pairs, y, dropped = load_pairs()
     described = {
         False: [tuple(pooled_descriptor(f) for f in pair) for pair in pairs],
         True: [
@@ -128,6 +139,7 @@ def main():
                         "mirror": mirror,
                         "method": args.method,
                         "n": len(y),
+                        "dropped": dropped,
                         "n_classes": int(y.max()) + 1,
                         "accuracy": round(float(correct.mean()), 3),
                         "vs_tori": paired_difference(
