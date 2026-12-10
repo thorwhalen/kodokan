@@ -15,6 +15,12 @@ can be swapped for the model’s confusion matrix once recognition generalizes.
 
 This module is the (UI-agnostic) logic + storage; a web UI plugs into it later.
 
+### Module Attributes
+
+| [`WEBAPP_LOOP_MAX_S`](#kodokan.flashcards.WEBAPP_LOOP_MAX_S)   | Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).   |
+|----------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`WEBAPP_LOOP_MIN_S`](#kodokan.flashcards.WEBAPP_LOOP_MIN_S)   | Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).   |
+
 ### Functions
 
 | [`build_catalog`](#kodokan.flashcards.build_catalog)(\*[, min_two_person_frac, ...])      | Build `{technique_key: {"name", "clips":[...]}}` from the pose/segments stores.                                 |
@@ -29,6 +35,7 @@ This module is the (UI-agnostic) logic + storage; a web UI plugs into it later.
 | [`problem_from_keys`](#kodokan.flashcards.problem_from_keys)(catalog, target_key, ...)        | Assemble a [`Problem`](#kodokan.flashcards.Problem) from an already-chosen, ordered option set. |
 | [`responses_store`](#kodokan.flashcards.responses_store)([directory])                       | A dict-like JSON store of logged responses (per-user, timestamped).                                             |
 | [`score_response`](#kodokan.flashcards.score_response)(correct_key, chosen_key, \*[, ...]) | Confusion-weighted credit in [0, 1].                                                                            |
+| [`webapp_clip_segments`](#kodokan.flashcards.webapp_clip_segments)(demos, \*[, max_reps, ...])   | The `(start_s, dur_s)` of each web-app clip cut from a source's *demos*.                                        |
 
 ### Classes
 
@@ -40,6 +47,14 @@ This module is the (UI-agnostic) logic + storage; a web UI plugs into it later.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One multiple-choice flashcard problem.
+
+### kodokan.flashcards.WEBAPP_LOOP_MAX_S *= 7.0*
+
+Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).
+
+### kodokan.flashcards.WEBAPP_LOOP_MIN_S *= 1.5*
+
+Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).
 
 ### kodokan.flashcards.build_catalog(, min_two_person_frac=None, min_demo_s=1.0, max_demos=None, segments=None)
 
@@ -148,3 +163,23 @@ throws is penalized less than confusing two obviously different throws).
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### kodokan.flashcards.webapp_clip_segments(demos, , max_reps=None, loop_max_s=7.0, loop_min_s=1.5)
+
+The `(start_s, dur_s)` of each web-app clip cut from a source’s *demos*.
+
+The SSOT for which demos become clips and how long each is: the clip generator cuts
+exactly these, and anything that names a clip (`clip_filename`) must use the same
+span, or it names a file that was never made (#62: demos longer than the cap).
+Demos shorter than `loop_min_s` are skipped and longer ones capped at `loop_max_s`;
+if none qualify, the first demo yields one `loop_max_s` clip.
+
+```pycon
+>>> webapp_clip_segments([{"start_s": 1, "end_s": 10}, {"start_s": 20, "end_s": 21}])
+[(1.0, 7.0)]
+>>> webapp_clip_segments([{"start_s": 3, "end_s": 4}])
+[(3.0, 7.0)]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]

@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=84bd753f"></script>
+    <script src="../_static/documentation_options.js?v=20c5f126"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.40" />
+  <meta name="docsearch:version" content="0.0.41" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -414,6 +414,18 @@ mean pooled descriptors) — an honest proxy for visual confusability that does 
 require a working recognizer (the cross-source recognizer is currently at chance). It
 can be swapped for the model’s confusion matrix once recognition generalizes.</p>
 <p>This module is the (UI-agnostic) logic + storage; a web UI plugs into it later.</p>
+<p class="rubric">Module Attributes</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.WEBAPP_LOOP_MAX_S" title="kodokan.flashcards.WEBAPP_LOOP_MAX_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WEBAPP_LOOP_MAX_S</span></code></a></p></td>
+<td><p>Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.WEBAPP_LOOP_MIN_S" title="kodokan.flashcards.WEBAPP_LOOP_MIN_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WEBAPP_LOOP_MIN_S</span></code></a></p></td>
+<td><p>Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
@@ -450,6 +462,9 @@ can be swapped for the model’s confusion matrix once recognition generalizes.<
 <tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.score_response" title="kodokan.flashcards.score_response"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score_response</span></code></a>(correct_key, chosen_key, *[, ...])</p></td>
 <td><p>Confusion-weighted credit in [0, 1].</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.webapp_clip_segments" title="kodokan.flashcards.webapp_clip_segments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">webapp_clip_segments</span></code></a>(demos, *[, max_reps, ...])</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">(start_s,</span> <span class="pre">dur_s)</span></code> of each web-app clip cut from a source's <em>demos</em>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -469,6 +484,18 @@ can be swapped for the model’s confusion matrix once recognition generalizes.<
 <p>One multiple-choice flashcard problem.</p>
 <dl class="field-list simple">
 </dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="kodokan.flashcards.WEBAPP_LOOP_MAX_S">
+<span class="sig-prename descclassname"><span class="pre">kodokan.flashcards.</span></span><span class="sig-name descname"><span class="pre">WEBAPP_LOOP_MAX_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">7.0</span></span><a class="headerlink" href="#kodokan.flashcards.WEBAPP_LOOP_MAX_S" title="Link to this definition">#</a></dt>
+<dd><p>Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="kodokan.flashcards.WEBAPP_LOOP_MIN_S">
+<span class="sig-prename descclassname"><span class="pre">kodokan.flashcards.</span></span><span class="sig-name descname"><span class="pre">WEBAPP_LOOP_MIN_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.5</span></span><a class="headerlink" href="#kodokan.flashcards.WEBAPP_LOOP_MIN_S" title="Link to this definition">#</a></dt>
+<dd><p>Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).</p>
 </dd></dl>
 
 <dl class="py function">
@@ -613,6 +640,28 @@ throws is penalized less than confusing two obviously different throws).</p>
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="kodokan.flashcards.webapp_clip_segments">
+<span class="sig-prename descclassname"><span class="pre">kodokan.flashcards.</span></span><span class="sig-name descname"><span class="pre">webapp_clip_segments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">demos</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_reps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loop_max_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">7.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loop_min_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/flashcards.html#webapp_clip_segments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.flashcards.webapp_clip_segments" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">(start_s,</span> <span class="pre">dur_s)</span></code> of each web-app clip cut from a source’s <em>demos</em>.</p>
+<p>The SSOT for which demos become clips and how long each is: the clip generator cuts
+exactly these, and anything that names a clip (<code class="docutils literal notranslate"><span class="pre">clip_filename</span></code>) must use the same
+span, or it names a file that was never made (#62: demos longer than the cap).
+Demos shorter than <code class="docutils literal notranslate"><span class="pre">loop_min_s</span></code> are skipped and longer ones capped at <code class="docutils literal notranslate"><span class="pre">loop_max_s</span></code>;
+if none qualify, the first demo yields one <code class="docutils literal notranslate"><span class="pre">loop_max_s</span></code> clip.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">webapp_clip_segments</span><span class="p">([{</span><span class="s2">"start_s"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"end_s"</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span> <span class="p">{</span><span class="s2">"start_s"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span> <span class="s2">"end_s"</span><span class="p">:</span> <span class="mi">21</span><span class="p">}])</span>
+<span class="go">[(1.0, 7.0)]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">webapp_clip_segments</span><span class="p">([{</span><span class="s2">"start_s"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"end_s"</span><span class="p">:</span> <span class="mi">4</span><span class="p">}])</span>
+<span class="go">[(3.0, 7.0)]</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
 
@@ -663,6 +712,8 @@ throws is penalized less than confusing two obviously different throws).</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.Problem"><code class="docutils literal notranslate"><span class="pre">Problem</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.WEBAPP_LOOP_MAX_S"><code class="docutils literal notranslate"><span class="pre">WEBAPP_LOOP_MAX_S</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.WEBAPP_LOOP_MIN_S"><code class="docutils literal notranslate"><span class="pre">WEBAPP_LOOP_MIN_S</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.build_catalog"><code class="docutils literal notranslate"><span class="pre">build_catalog()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.build_confusability"><code class="docutils literal notranslate"><span class="pre">build_confusability()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.build_model_confusability"><code class="docutils literal notranslate"><span class="pre">build_model_confusability()</span></code></a></li>
@@ -674,6 +725,7 @@ throws is penalized less than confusing two obviously different throws).</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.problem_from_keys"><code class="docutils literal notranslate"><span class="pre">problem_from_keys()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.responses_store"><code class="docutils literal notranslate"><span class="pre">responses_store()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.score_response"><code class="docutils literal notranslate"><span class="pre">score_response()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.webapp_clip_segments"><code class="docutils literal notranslate"><span class="pre">webapp_clip_segments()</span></code></a></li>
 </ul>
   </nav></div>
 

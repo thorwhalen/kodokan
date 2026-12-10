@@ -1,4 +1,4 @@
-> built 2026-12-08 12:18 UTC from ad0c07d (main) · kodokan 0.0.40. Details: build_info.json
+> built 2026-12-10 17:34 UTC from 300c7e6 (main) · kodokan 0.0.41. Details: build_info.json
 
 # index.html.md
 
@@ -650,6 +650,12 @@ can be swapped for the model’s confusion matrix once recognition generalizes.
 
 This module is the (UI-agnostic) logic + storage; a web UI plugs into it later.
 
+### Module Attributes
+
+| [`WEBAPP_LOOP_MAX_S`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.WEBAPP_LOOP_MAX_S)   | Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).   |
+|----------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`WEBAPP_LOOP_MIN_S`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.WEBAPP_LOOP_MIN_S)   | Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).   |
+
 ### Functions
 
 | [`build_catalog`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.build_catalog)(\*[, min_two_person_frac, ...])      | Build `{technique_key: {"name", "clips":[...]}}` from the pose/segments stores.                                 |
@@ -664,6 +670,7 @@ This module is the (UI-agnostic) logic + storage; a web UI plugs into it later.
 | [`problem_from_keys`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.problem_from_keys)(catalog, target_key, ...)        | Assemble a [`Problem`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.Problem) from an already-chosen, ordered option set. |
 | [`responses_store`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.responses_store)([directory])                       | A dict-like JSON store of logged responses (per-user, timestamped).                                             |
 | [`score_response`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.score_response)(correct_key, chosen_key, \*[, ...]) | Confusion-weighted credit in [0, 1].                                                                            |
+| [`webapp_clip_segments`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.webapp_clip_segments)(demos, \*[, max_reps, ...])   | The `(start_s, dur_s)` of each web-app clip cut from a source's *demos*.                                        |
 
 ### Classes
 
@@ -675,6 +682,14 @@ This module is the (UI-agnostic) logic + storage; a web UI plugs into it later.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One multiple-choice flashcard problem.
+
+### kodokan.flashcards.WEBAPP_LOOP_MAX_S *= 7.0*
+
+Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).
+
+### kodokan.flashcards.WEBAPP_LOOP_MIN_S *= 1.5*
+
+Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).
 
 ### kodokan.flashcards.build_catalog(, min_two_person_frac=None, min_demo_s=1.0, max_demos=None, segments=None)
 
@@ -783,6 +798,26 @@ throws is penalized less than confusing two obviously different throws).
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### kodokan.flashcards.webapp_clip_segments(demos, , max_reps=None, loop_max_s=7.0, loop_min_s=1.5)
+
+The `(start_s, dur_s)` of each web-app clip cut from a source’s *demos*.
+
+The SSOT for which demos become clips and how long each is: the clip generator cuts
+exactly these, and anything that names a clip (`clip_filename`) must use the same
+span, or it names a file that was never made (#62: demos longer than the cap).
+Demos shorter than `loop_min_s` are skipped and longer ones capped at `loop_max_s`;
+if none qualify, the first demo yields one `loop_max_s` clip.
+
+```pycon
+>>> webapp_clip_segments([{"start_s": 1, "end_s": 10}, {"start_s": 20, "end_s": 21}])
+[(1.0, 7.0)]
+>>> webapp_clip_segments([{"start_s": 3, "end_s": 4}])
+[(3.0, 7.0)]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
 
 # _autosummary/kodokan.html.md
@@ -2828,7 +2863,7 @@ The distinct part keys of a name, in order of appearance.
 
 # About this build
 
-This documentation was built on **2026-12-08 12:18 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/ad0c07d94ecb06f9e52943248be79d5b8f441107"><code>ad0c07d</code></a> on branch <code>main</code>, for **kodokan 0.0.40** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 17:34 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/300c7e6839d9aaccf254a11e535e247889ded7ab"><code>300c7e6</code></a> on branch <code>main</code>, for **kodokan 0.0.41** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2837,7 +2872,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/kodokan/commit/ad0c07d94ecb06f9e52943248be79d5b8f441107"><code>ad0c07d94ecb06f9e52943248be79d5b8f441107</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/kodokan/commit/300c7e6839d9aaccf254a11e535e247889ded7ab"><code>300c7e6839d9aaccf254a11e535e247889ded7ab</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2848,9 +2883,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/kodokan</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/kodokan/actions/runs/48057968818">48057968818</a>   |
+| Run          | <a href="https://github.com/thorwhalen/kodokan/actions/runs/48605537773">48605537773</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>ad0c07d94ecb06f9e52943248be79d5b8f441107</code> (in the history of the built commit) |
+| Event commit | <code>300c7e6839d9aaccf254a11e535e247889ded7ab</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2875,13 +2910,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/kodokan/0.0.40/">0.0.40</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/kodokan/0.0.41/">0.0.41</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/kodokan && cd kodokan
-git checkout ad0c07d94ecb06f9e52943248be79d5b8f441107
+git checkout 300c7e6839d9aaccf254a11e535e247889ded7ab
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

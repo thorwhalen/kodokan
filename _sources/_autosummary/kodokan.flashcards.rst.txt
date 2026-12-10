@@ -4,6 +4,13 @@ kodokan.flashcards
 .. automodule:: kodokan.flashcards
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      WEBAPP_LOOP_MAX_S
+      WEBAPP_LOOP_MIN_S
+   
    .. rubric:: Functions
 
    .. autosummary::
@@ -19,6 +26,7 @@ kodokan.flashcards
       problem_from_keys
       responses_store
       score_response
+      webapp_clip_segments
    
    .. rubric:: Classes
 
