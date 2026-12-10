@@ -66,3 +66,31 @@ def test_agreement_report():
 def test_wilson_interval_brackets_estimate():
     lo, hi = wilson_interval(45, 60)
     assert lo < 0.75 < hi and 0 < lo and hi < 1
+
+
+def test_manifest_names_the_clips_the_web_app_cuts(monkeypatch):
+    """#62: a demo longer than the web app's loop cap names the capped clip, not the full span."""
+    from kodokan import flashcards, store
+    from kodokan.tori_labels import build_label_manifest
+
+    seq = _two_person_seq([200.0, 500.0])
+    catalog = {
+        "x": {
+            "name": "X",
+            "clips": [
+                {
+                    "video_id": "v",
+                    "source": "s",
+                    "demos": [{"start_s": 0.0, "end_s": 9.0}, {"start_s": 0.0, "end_s": 0.5}],
+                }
+            ],
+        }
+    }
+    monkeypatch.setattr(flashcards, "build_catalog", lambda: catalog)
+    monkeypatch.setattr(store, "pose_store", lambda: {"v": seq})
+    m = build_label_manifest(n=5)
+    want = {
+        flashcards.clip_filename("v", s, d)
+        for s, d in flashcards.webapp_clip_segments(catalog["x"]["clips"][0]["demos"])
+    }
+    assert {e["clip"] for e in m} == want == {"v_0_7000.mp4"}
