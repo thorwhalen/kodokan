@@ -173,7 +173,7 @@ def build_label_manifest(
 ) -> list[dict]:
     """Sample the demos of the local pose/segment stores into a labelling manifest."""
     from kodokan import store
-    from kodokan.flashcards import build_catalog, clip_filename
+    from kodokan.flashcards import build_catalog, clip_filename, webapp_clip_segments
 
     pose = store.pose_store()
     entries: list[dict] = []
@@ -182,17 +182,16 @@ def build_label_manifest(
             seq = pose.get(clip["video_id"])
             if seq is None:
                 continue
-            for d in clip["demos"]:
+            # the clips the web app actually has: same spans as its clip generator (#62)
+            for start_s, dur_s in webapp_clip_segments(clip["demos"]):
                 e = manifest_entry(
                     throw=key,
                     video_id=clip["video_id"],
                     source=clip.get("source", "unknown"),
                     pose_seq=seq,
-                    start_s=d["start_s"],
-                    end_s=d["end_s"],
-                    clip_file=clip_filename(
-                        clip["video_id"], d["start_s"], d["end_s"] - d["start_s"]
-                    ),
+                    start_s=start_s,
+                    end_s=start_s + dur_s,
+                    clip_file=clip_filename(clip["video_id"], start_s, dur_s),
                 )
                 if e:
                     entries.append(e)

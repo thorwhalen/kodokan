@@ -58,7 +58,8 @@ CLIPS_OUT = _APP_DATA_DIR / "clips"
 CATALOG_OUT = APP_DIR / "data" / "catalog.json"
 #: Per-clip face-privacy record (keyed by clip filename); written by generate_stylized_clips.py.
 MANIFEST = Path(__file__).resolve().parents[1] / "misc" / "docs" / "face_privacy_manifest.json"
-LOOP_MAX_S, LOOP_MIN_S, N_CONFUSABLE, HEIGHT = 7.0, 1.5, 8, 480
+LOOP_MAX_S, LOOP_MIN_S = fc.WEBAPP_LOOP_MAX_S, fc.WEBAPP_LOOP_MIN_S
+N_CONFUSABLE, HEIGHT = 8, 480
 #: Cap on demo repetitions exported per source video; ``None`` exports every rep that
 #: clears ``LOOP_MIN_S`` (#37: show all segments so badly-cut ones can be flagged + fixed).
 MAX_REPS_PER_SOURCE = None
@@ -76,22 +77,10 @@ _VID_RE = re.compile(r"\(([A-Za-z0-9_-]{6,})\)\.mp4$")
 
 
 def _rep_segments(demos, max_reps=MAX_REPS_PER_SOURCE):
-    """All demo repetitions worth showing (≥LOOP_MIN_S), capped at ``max_reps`` if given.
-
-    Returns a list of (start_s, duration) tuples — one per repetition — so the app can offer
-    several example clips per throw instead of just one. Falls back to the first demo (even if
-    short) when none clear the minimum, so a source video always yields at least one clip.
-    """
-    reps = []
-    for d in demos:
-        dur = d["end_s"] - d["start_s"]
-        if dur >= LOOP_MIN_S:
-            reps.append((float(d["start_s"]), min(dur, LOOP_MAX_S)))
-        if max_reps is not None and len(reps) >= max_reps:
-            break
-    if not reps and demos:
-        reps.append((float(demos[0]["start_s"]), LOOP_MAX_S))
-    return reps
+    """All demo repetitions worth showing: :func:`kodokan.flashcards.webapp_clip_segments`."""
+    return fc.webapp_clip_segments(
+        demos, max_reps=max_reps, loop_max_s=LOOP_MAX_S, loop_min_s=LOOP_MIN_S
+    )
 
 
 def _index_videos():

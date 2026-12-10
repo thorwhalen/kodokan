@@ -291,6 +291,42 @@ def build_catalog(
     return catalog
 
 
+#: Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).
+WEBAPP_LOOP_MAX_S, WEBAPP_LOOP_MIN_S = 7.0, 1.5
+
+
+def webapp_clip_segments(
+    demos,
+    *,
+    max_reps: int | None = None,
+    loop_max_s: float = WEBAPP_LOOP_MAX_S,
+    loop_min_s: float = WEBAPP_LOOP_MIN_S,
+) -> list[tuple[float, float]]:
+    """The ``(start_s, dur_s)`` of each web-app clip cut from a source's *demos*.
+
+    The SSOT for which demos become clips and how long each is: the clip generator cuts
+    exactly these, and anything that names a clip (``clip_filename``) must use the same
+    span, or it names a file that was never made (#62: demos longer than the cap).
+    Demos shorter than ``loop_min_s`` are skipped and longer ones capped at ``loop_max_s``;
+    if none qualify, the first demo yields one ``loop_max_s`` clip.
+
+    >>> webapp_clip_segments([{"start_s": 1, "end_s": 10}, {"start_s": 20, "end_s": 21}])
+    [(1.0, 7.0)]
+    >>> webapp_clip_segments([{"start_s": 3, "end_s": 4}])
+    [(3.0, 7.0)]
+    """
+    reps = []
+    for d in demos:
+        dur = d["end_s"] - d["start_s"]
+        if dur >= loop_min_s:
+            reps.append((float(d["start_s"]), min(dur, loop_max_s)))
+        if max_reps is not None and len(reps) >= max_reps:
+            break
+    if not reps and demos:
+        reps.append((float(demos[0]["start_s"]), loop_max_s))
+    return reps
+
+
 def clip_filename(video_id: str, start_s: float, dur_s: float) -> str:
     """The web-app clip file for one demo segment, named by the segment's IDENTITY.
 
