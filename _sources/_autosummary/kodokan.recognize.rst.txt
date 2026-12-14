@@ -4,6 +4,13 @@ kodokan.recognize
 .. automodule:: kodokan.recognize
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      TIME_WARPS
+      ROLE_ARMS
+   
    .. rubric:: Functions
 
    .. autosummary::
@@ -17,12 +24,16 @@ kodokan.recognize
       loo_pooled_predict
       mirror_feature
       paired_bootstrap_separability
+      paired_difference
+      per_class_metrics
+      person_feature
       pool_centroid_accuracy
       pool_knn_accuracy
       pool_lda_knn_accuracy
       pooled_descriptor
       roc_auc_distances
       similarity_from_confusion
+      time_warp_feature
       tori_decision
       tori_decision_stats
       tori_index

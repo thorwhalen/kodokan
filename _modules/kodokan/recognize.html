@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=20c5f126"></script>
+    <script src="../../_static/documentation_options.js?v=173d7b4c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.41" />
+  <meta name="docsearch:version" content="0.0.42" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -909,6 +909,44 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<span class="c1"># ---- time-warp augmentation (#7, lever 4) ----</span>
+<span class="c1">#</span>
+<span class="c1"># The pooled descriptor is a temporal pyramid (mean+std over 1, 2 and 4 segments), so</span>
+<span class="c1"># playing a demo uniformly faster or slower barely changes it. What does change it is</span>
+<span class="c1"># where the action falls in the window: a demo's start and end are cut by hand and</span>
+<span class="c1"># vary, and techniques differ in where their speed goes. A warp therefore trims a</span>
+<span class="c1"># little of one end and bends time (``t -&gt; t ** gamma``) before pooling.</span>
+
+<span class="c1">#: The (gamma, trim at start, trim at end) of each time-warped copy.</span>
+<span class="n">TIME_WARPS</span> <span class="o">=</span> <span class="p">((</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="p">(</span><span class="mf">1.25</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="time_warp_feature">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.time_warp_feature">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">time_warp_feature</span><span class="p">(</span><span class="n">feat</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">gamma</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">trim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``feat`` (frames x dims) with ``trim`` fractions cut from its ends and time bent by</span>
+<span class="sd">    ``gamma`` (``&gt; 1`` lingers on the start, ``&lt; 1`` on the end), linearly interpolated,</span>
+<span class="sd">    keeping the number of frames.</span>
+
+<span class="sd">    &gt;&gt;&gt; f = np.arange(10.0)[:, None]</span>
+<span class="sd">    &gt;&gt;&gt; bool(np.allclose(time_warp_feature(f), f))</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; w = time_warp_feature(f, gamma=2.0).ravel()</span>
+<span class="sd">    &gt;&gt;&gt; bool(w[0] == 0 and w[-1] == 9 and w[5] &lt; 5)</span>
+<span class="sd">    True</span>
+<span class="sd">    """</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">feat</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">feat</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">trim</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">trim</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">src</span> <span class="o">=</span> <span class="n">lo</span> <span class="o">+</span> <span class="p">(</span><span class="n">hi</span> <span class="o">-</span> <span class="n">lo</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="o">**</span> <span class="n">gamma</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">src</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="p">(</span><span class="n">src</span> <span class="o">-</span> <span class="n">a</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">feat</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">w</span><span class="p">)</span> <span class="o">+</span> <span class="n">feat</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span></div>
+
+
+
 <span class="c1"># ---- horizontal-mirror augmentation (#7, lever 4) ----</span>
 <span class="c1">#</span>
 <span class="c1"># Mirroring a frame negates x and swaps every left/right keypoint label, so a</span>
@@ -951,6 +989,32 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<span class="c1"># ---- two-person representations (#7, levers 2 and 6) ----</span>
+
+
+<div class="viewcode-block" id="person_feature">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.person_feature">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">person_feature</span><span class="p">(</span><span class="n">kp</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">p</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``tori_angles_pos`` per-frame features of person slot ``p`` of a ``(F, P, 17, 3)`` window."""</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">kp</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">_clean</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">_angles</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="n">p</span><span class="p">]),</span> <span class="n">_norm_positions</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="n">p</span><span class="p">])])</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">kp</span><span class="p">])</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1">#: How two people's *pooled* descriptors (tori's ``t``, uke's ``u``) become one:</span>
+<span class="c1">#: ``tori`` and ``uke`` alone, ``ordered`` (both, tori first: uses the role), and</span>
+<span class="c1">#: ``symmetric`` (mean and absolute difference: no role assignment can change it).</span>
+<span class="n">ROLE_ARMS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"tori"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span> <span class="n">t</span><span class="p">,</span>
+    <span class="s2">"uke"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span> <span class="n">u</span><span class="p">,</span>
+    <span class="s2">"ordered"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">t</span><span class="p">,</span> <span class="n">u</span><span class="p">]),</span>
+    <span class="s2">"symmetric"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([(</span><span class="n">t</span> <span class="o">+</span> <span class="n">u</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">t</span> <span class="o">-</span> <span class="n">u</span><span class="p">)]),</span>
+<span class="p">}</span>
+
+
 <span class="c1"># ---- leave-one-out evaluation (LEAKAGE-FREE: all preprocessing fit on train fold) ----</span>
 <span class="c1">#</span>
 <span class="c1"># NOTE on a deeper confound: in the Kodokan dataset each technique class == one source</span>
@@ -977,6 +1041,23 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_make_lda</span><span class="p">(</span><span class="n">shrinkage</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A fresh LDA, or ``None`` without scikit-learn (callers fall back to kNN).</span>
+
+<span class="sd">    ``shrinkage=None`` is scikit-learn's default (SVD, unregularised); a float or</span>
+<span class="sd">    ``"auto"`` (Ledoit-Wolf) uses the ``eigen`` solver, which shrinks the within-class</span>
+<span class="sd">    covariance and still supports ``transform``. Shrinkage matters where features</span>
+<span class="sd">    rival training rows (two-person descriptors: ~1200 features, ~1500 rows).</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.discriminant_analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearDiscriminantAnalysis</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">shrinkage</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">LinearDiscriminantAnalysis</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">LinearDiscriminantAnalysis</span><span class="p">(</span><span class="n">solver</span><span class="o">=</span><span class="s2">"eigen"</span><span class="p">,</span> <span class="n">shrinkage</span><span class="o">=</span><span class="n">shrinkage</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="loo_pooled_predict">
 <a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.loo_pooled_predict">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">loo_pooled_predict</span><span class="p">(</span>
@@ -987,91 +1068,163 @@ window.runMermaid = runMermaid;</script>
     <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
     <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">X_aug</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">lda_shrinkage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Leave-one-out (or leave-one-GROUP-out) predictions; preprocessing fit on train only.</span>
 
-<span class="sd">    If ``groups`` is given (e.g. source ``video_id`` per sample), each fold excludes ALL</span>
-<span class="sd">    samples sharing the held-out sample's group — i.e. **leave-one-clip-out**, which removes</span>
-<span class="sd">    within-clip leakage. Otherwise it is plain leave-one-sample-out.</span>
+<span class="sd">    If ``groups`` is given (e.g. source ``video_id`` per sample), each fold holds out ALL</span>
+<span class="sd">    samples of one group — i.e. **leave-one-clip-out**, which removes within-clip</span>
+<span class="sd">    leakage — and the fold's standardisation and model are fit once for the whole</span>
+<span class="sd">    group. Otherwise it is plain leave-one-sample-out.</span>
 
 <span class="sd">    ``X_aug`` (same shape as ``X``, row ``j`` an augmented copy of sample ``j``, e.g. the</span>
-<span class="sd">    pooled :func:`mirror_feature`) adds the copies of the TRAIN-fold samples to each</span>
-<span class="sd">    fold's training set; a held-out sample's own copy (and its group's) never trains.</span>
+<span class="sd">    pooled :func:`mirror_feature`; or a stack of such copies, shape ``(k, n, d)``) adds the</span>
+<span class="sd">    copies of the TRAIN-fold samples to each fold's training set; a held-out sample's own</span>
+<span class="sd">    copies (and its group's) never train.</span>
+
+<span class="sd">    ``lda_shrinkage`` (``lda_knn`` only): ``None`` for the unregularised LDA, or a</span>
+<span class="sd">    float / ``"auto"`` for a shrinkage LDA (:func:`_make_lda`). A fold whose LDA fails</span>
+<span class="sd">    (a singular fit) falls back to standardised kNN, and a warning counts such folds.</span>
 <span class="sd">    """</span>
-    <span class="n">lda_cls</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"lda_knn"</span><span class="p">:</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.discriminant_analysis</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-                <span class="n">LinearDiscriminantAnalysis</span> <span class="k">as</span> <span class="n">lda_cls</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-            <span class="n">lda_cls</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># sklearn optional: per-fold code falls back to kNN</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"centroid"</span><span class="p">,</span> <span class="s2">"knn"</span><span class="p">,</span> <span class="s2">"lda_knn"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown method </span><span class="si">{</span><span class="n">method</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
-    <span class="n">idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-    <span class="n">groups</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span> <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">aug</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">X_aug</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="n">X_aug</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">X_aug</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">X_aug</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">aug</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">aug</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">!=</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"X_aug has shape </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">X_aug</span><span class="p">)</span><span class="si">}</span><span class="s2">; X has </span><span class="si">{</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">folds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span> <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
     <span class="n">preds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">y</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
-        <span class="n">tr</span> <span class="o">=</span> <span class="p">(</span><span class="n">groups</span> <span class="o">!=</span> <span class="n">groups</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="n">idx</span> <span class="o">!=</span> <span class="n">i</span><span class="p">)</span>
+    <span class="n">fallbacks</span><span class="p">,</span> <span class="n">n_folds</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">folds</span><span class="p">):</span>
+        <span class="n">test</span> <span class="o">=</span> <span class="n">folds</span> <span class="o">==</span> <span class="n">g</span>
+        <span class="n">tr</span> <span class="o">=</span> <span class="o">~</span><span class="n">test</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">tr</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"holding out group </span><span class="si">{</span><span class="n">g</span><span class="si">!r}</span><span class="s2"> leaves nothing to train on: give at least two groups"</span>
+            <span class="p">)</span>
+        <span class="n">n_folds</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="n">Xtr</span><span class="p">,</span> <span class="n">ytr</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">tr</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">tr</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">X_aug</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">Xtr</span><span class="p">,</span> <span class="n">ytr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">Xtr</span><span class="p">,</span> <span class="n">X_aug</span><span class="p">[</span><span class="n">tr</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">ytr</span><span class="p">,</span> <span class="n">ytr</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">aug</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">Xtr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">Xtr</span><span class="p">,</span> <span class="o">*</span><span class="n">aug</span><span class="p">[:,</span> <span class="n">tr</span><span class="p">]])</span>
+            <span class="n">ytr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">ytr</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">aug</span><span class="p">)))</span>
         <span class="n">mu</span><span class="p">,</span> <span class="n">sd</span> <span class="o">=</span> <span class="n">Xtr</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">Xtr</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1e-9</span>  <span class="c1"># fit on train fold only</span>
-        <span class="n">Xtr</span><span class="p">,</span> <span class="n">xi</span> <span class="o">=</span> <span class="p">(</span><span class="n">Xtr</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">sd</span><span class="p">,</span> <span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">sd</span>
+        <span class="n">Xtr</span><span class="p">,</span> <span class="n">Xte</span> <span class="o">=</span> <span class="p">(</span><span class="n">Xtr</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">sd</span><span class="p">,</span> <span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">sd</span>
         <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"centroid"</span><span class="p">:</span>
             <span class="n">classes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">ytr</span><span class="p">)</span>
             <span class="n">cents</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">Xtr</span><span class="p">[</span><span class="n">ytr</span> <span class="o">==</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">classes</span><span class="p">])</span>
-            <span class="n">preds</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">classes</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">cents</span> <span class="o">-</span> <span class="n">xi</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)))]</span>
-        <span class="k">elif</span> <span class="n">method</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"knn"</span><span class="p">,</span> <span class="s2">"lda_knn"</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"lda_knn"</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="n">m</span> <span class="o">=</span> <span class="n">lda_cls</span><span class="p">()</span>
-                    <span class="n">Xtr</span><span class="p">,</span> <span class="n">xi</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Xtr</span><span class="p">,</span> <span class="n">ytr</span><span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">Xtr</span><span class="p">),</span> <span class="n">m</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">xi</span><span class="p">[</span><span class="kc">None</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
-                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                    <span class="k">pass</span>  <span class="c1"># singular fold: fall back to standardized kNN</span>
-            <span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Xtr</span> <span class="o">-</span> <span class="n">xi</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-            <span class="n">nn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">d</span><span class="p">)[:</span><span class="n">k</span><span class="p">]</span>
-            <span class="n">vals</span><span class="p">,</span> <span class="n">cnts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">ytr</span><span class="p">[</span><span class="n">nn</span><span class="p">],</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-            <span class="n">preds</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">vals</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">cnts</span><span class="p">))]</span>
+            <span class="n">pred</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">classes</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">cents</span> <span class="o">-</span> <span class="n">xi</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)))]</span>
+                <span class="k">for</span> <span class="n">xi</span> <span class="ow">in</span> <span class="n">Xte</span>
+            <span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown method </span><span class="si">{</span><span class="n">method</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"lda_knn"</span><span class="p">:</span>
+                <span class="n">m</span> <span class="o">=</span> <span class="n">_make_lda</span><span class="p">(</span><span class="n">lda_shrinkage</span><span class="p">)</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">m</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="s2">"scikit-learn is not installed"</span><span class="p">)</span>
+                    <span class="n">Xtr</span><span class="p">,</span> <span class="n">Xte</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Xtr</span><span class="p">,</span> <span class="n">ytr</span><span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">Xtr</span><span class="p">),</span> <span class="n">m</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">Xte</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                    <span class="n">fallbacks</span> <span class="o">+=</span> <span class="mi">1</span>  <span class="c1"># singular fold: standardised kNN instead</span>
+            <span class="n">pred</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">xi</span> <span class="ow">in</span> <span class="n">Xte</span><span class="p">:</span>
+                <span class="n">nn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Xtr</span> <span class="o">-</span> <span class="n">xi</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))[:</span><span class="n">k</span><span class="p">]</span>
+                <span class="n">vals</span><span class="p">,</span> <span class="n">cnts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">ytr</span><span class="p">[</span><span class="n">nn</span><span class="p">],</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="n">pred</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vals</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">cnts</span><span class="p">))])</span>
+        <span class="n">preds</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">=</span> <span class="n">pred</span>
+    <span class="k">if</span> <span class="n">fallbacks</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"LDA failed on </span><span class="si">{</span><span class="n">fallbacks</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">n_folds</span><span class="si">}</span><span class="s2"> folds; they used standardised kNN"</span><span class="p">,</span>
+            <span class="ne">RuntimeWarning</span><span class="p">,</span>
+            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="p">)</span>
     <span class="k">return</span> <span class="n">preds</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_bootstrap_ci</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">yp</span><span class="p">,</span> <span class="n">classes</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_boot</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Percentile bootstrap CIs for (top-1, balanced) accuracy over resampled items."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_resample</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One bootstrap draw of item indices (with repeats).</span>
+
+<span class="sd">    Without ``groups`` the items are drawn independently. With ``groups`` whole</span>
+<span class="sd">    groups are drawn (a **cluster bootstrap**) and every item of a drawn group comes</span>
+<span class="sd">    with it: the right unit when items within a group are correlated, as demos cut</span>
+<span class="sd">    from one clip are.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">rng</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+    <span class="n">groups</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">inverse</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">members</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">inverse</span> <span class="o">==</span> <span class="n">g</span><span class="p">)</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">inverse</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)]</span>
+    <span class="n">drawn</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">members</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">members</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">members</span><span class="p">[</span><span class="n">g</span><span class="p">]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">drawn</span><span class="p">])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_top1_balanced</span><span class="p">(</span>
+    <span class="n">yt</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">yp</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">classes</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">class_counts</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Top-1 and balanced accuracy (mean recall over the classes present in ``yt``).</span>
+
+<span class="sd">    With ``class_counts`` (each class's number of items in the original sample) the</span>
+<span class="sd">    recalls are weighted by how many times over each class was drawn</span>
+<span class="sd">    (``count in yt / original count``): in a cluster bootstrap a class whose clips were</span>
+<span class="sd">    drawn twice then counts twice, as it would in a sample of that size, instead of once,</span>
+<span class="sd">    which made the balanced interval too narrow.</span>
+<span class="sd">    """</span>
+    <span class="n">present</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">classes</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">yt</span> <span class="o">==</span> <span class="n">c</span><span class="p">)]</span>
+    <span class="n">recs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([(</span><span class="n">yp</span><span class="p">[</span><span class="n">yt</span> <span class="o">==</span> <span class="n">c</span><span class="p">]</span> <span class="o">==</span> <span class="n">c</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">present</span><span class="p">])</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">recs</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="n">yt</span> <span class="o">==</span> <span class="n">yp</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+    <span class="k">if</span> <span class="n">class_counts</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="n">yt</span> <span class="o">==</span> <span class="n">yp</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="nb">float</span><span class="p">(</span><span class="n">recs</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">yt</span> <span class="o">==</span> <span class="n">c</span><span class="p">)</span> <span class="o">/</span> <span class="n">class_counts</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">present</span><span class="p">])</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="n">yt</span> <span class="o">==</span> <span class="n">yp</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="n">recs</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">w</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_class_counts</span><span class="p">(</span><span class="n">y</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">vals</span><span class="p">,</span> <span class="n">cnts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">vals</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">cnts</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_percentile_ci</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">v</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">v</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">alpha</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)),</span> <span class="mi">3</span><span class="p">),</span>
+        <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">alpha</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)),</span> <span class="mi">3</span><span class="p">),</span>
+    <span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_bootstrap_ci</span><span class="p">(</span>
+    <span class="n">y_true</span><span class="p">,</span> <span class="n">yp</span><span class="p">,</span> <span class="n">classes</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_boot</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Percentile bootstrap CIs for (top-1, balanced) accuracy (cluster-wise with ``groups``)."""</span>
     <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">RandomState</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
     <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">_class_counts</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span> <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
     <span class="n">t1</span><span class="p">,</span> <span class="n">bal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n_boot</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n_boot</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_boot</span><span class="p">):</span>
-        <span class="n">idx</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
-        <span class="n">yt</span><span class="p">,</span> <span class="n">yb</span> <span class="o">=</span> <span class="n">y_true</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">yp</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
-        <span class="n">t1</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">((</span><span class="n">yt</span> <span class="o">==</span> <span class="n">yb</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
-        <span class="n">recs</span> <span class="o">=</span> <span class="p">[(</span><span class="n">yb</span><span class="p">[</span><span class="n">yt</span> <span class="o">==</span> <span class="n">c</span><span class="p">]</span> <span class="o">==</span> <span class="n">c</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">classes</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">yt</span> <span class="o">==</span> <span class="n">c</span><span class="p">)]</span>
-        <span class="n">bal</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">recs</span><span class="p">))</span> <span class="k">if</span> <span class="n">recs</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">ci</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
-        <span class="n">v</span> <span class="o">=</span> <span class="n">v</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">v</span><span class="p">)]</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="p">[</span>
-                <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">alpha</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)),</span> <span class="mi">3</span><span class="p">),</span>
-                <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">alpha</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)),</span> <span class="mi">3</span><span class="p">),</span>
-            <span class="p">]</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
-            <span class="k">else</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)]</span>
-        <span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">ci</span><span class="p">(</span><span class="n">t1</span><span class="p">),</span> <span class="n">ci</span><span class="p">(</span><span class="n">bal</span><span class="p">)</span>
+        <span class="n">idx</span> <span class="o">=</span> <span class="n">_resample</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">groups</span><span class="p">)</span>
+        <span class="n">t1</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="n">bal</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="n">_top1_balanced</span><span class="p">(</span><span class="n">y_true</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">yp</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">classes</span><span class="p">,</span> <span class="n">class_counts</span><span class="o">=</span><span class="n">counts</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_percentile_ci</span><span class="p">(</span><span class="n">t1</span><span class="p">,</span> <span class="n">alpha</span><span class="p">),</span> <span class="n">_percentile_ci</span><span class="p">(</span><span class="n">bal</span><span class="p">,</span> <span class="n">alpha</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="classification_metrics">
 <a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.classification_metrics">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">classification_metrics</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_boot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">classification_metrics</span><span class="p">(</span>
+    <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_boot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Top-1, balanced (macro-recall), majority-class baseline, n_classes, n.</span>
 
 <span class="sd">    Pass ``n_boot &gt; 0`` to add 95% percentile-bootstrap confidence intervals</span>
 <span class="sd">    (``top1_ci``/``balanced_ci``) — the rigor the review asked for, so small-n</span>
 <span class="sd">    accuracy differences aren't over-read. Default ``n_boot=0`` is unchanged.</span>
+
+<span class="sd">    Pass ``groups`` (the source clip of each item) to resample whole clips instead of</span>
+<span class="sd">    single demos: demos cut from one clip are not independent, so the per-demo</span>
+<span class="sd">    bootstrap is too narrow. In a resample a class drawn twice counts twice in the</span>
+<span class="sd">    balanced mean (see :func:`_top1_balanced`). With ``groups`` the intervals hold the</span>
+<span class="sd">    trained models fixed: they reflect which clips were scored, not training variability.</span>
 <span class="sd">    """</span>
     <span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>  <span class="c1"># empty dataset -&gt; clean n=0 report (no crash / warnings)</span>
@@ -1098,8 +1251,79 @@ window.runMermaid = runMermaid;</script>
     <span class="p">}</span>
     <span class="k">if</span> <span class="n">n_boot</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">out</span><span class="p">[</span><span class="s2">"top1_ci"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"balanced_ci"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_bootstrap_ci</span><span class="p">(</span>
-            <span class="n">y_true</span><span class="p">,</span> <span class="n">yp</span><span class="p">,</span> <span class="n">classes</span><span class="p">,</span> <span class="n">n_boot</span><span class="o">=</span><span class="n">n_boot</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span>
+            <span class="n">y_true</span><span class="p">,</span> <span class="n">yp</span><span class="p">,</span> <span class="n">classes</span><span class="p">,</span> <span class="n">n_boot</span><span class="o">=</span><span class="n">n_boot</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="n">groups</span>
         <span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span></div>
+
+
+
+<div class="viewcode-block" id="per_class_metrics">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.per_class_metrics">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">per_class_metrics</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""One row per true class: ``n``, ``recall``, and ``precision`` (``None`` if never predicted).</span>
+
+<span class="sd">    Sorted worst first (lowest recall, then most demos), so the classes a lever leaves</span>
+<span class="sd">    behind are at the top. A ``None`` prediction counts as a miss.</span>
+<span class="sd">    """</span>
+    <span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
+    <span class="n">yp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">p</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">y_pred</span><span class="p">])</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">y_true</span><span class="p">):</span>
+        <span class="n">mask</span><span class="p">,</span> <span class="n">predicted</span> <span class="o">=</span> <span class="n">y_true</span> <span class="o">==</span> <span class="n">c</span><span class="p">,</span> <span class="n">yp</span> <span class="o">==</span> <span class="n">c</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"class"</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="s2">"item"</span><span class="p">)</span> <span class="k">else</span> <span class="n">c</span><span class="p">,</span>
+                <span class="s2">"n"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+                <span class="s2">"recall"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">((</span><span class="n">yp</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">==</span> <span class="n">c</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="mi">3</span><span class="p">),</span>
+                <span class="s2">"precision"</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">((</span><span class="n">y_true</span><span class="p">[</span><span class="n">predicted</span><span class="p">]</span> <span class="o">==</span> <span class="n">c</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="mi">3</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">predicted</span><span class="o">.</span><span class="n">any</span><span class="p">()</span>
+                    <span class="k">else</span> <span class="kc">None</span>
+                <span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"recall"</span><span class="p">],</span> <span class="o">-</span><span class="n">r</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]))</span></div>
+
+
+
+<div class="viewcode-block" id="paired_difference">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.paired_difference">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">paired_difference</span><span class="p">(</span>
+    <span class="n">y_true</span><span class="p">,</span> <span class="n">pred_a</span><span class="p">,</span> <span class="n">pred_b</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_boot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2000</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Top-1 and balanced accuracy of A and B on the SAME items, and A − B with 95% CIs.</span>
+
+<span class="sd">    Each bootstrap draw resamples the items (or, with ``groups``, whole clips) once and</span>
+<span class="sd">    scores both arms on it, so the interval of the difference reflects the arms, not</span>
+<span class="sd">    which demos were drawn. An interval that straddles 0 means "not distinguishable at</span>
+<span class="sd">    this n". ``n_boot=0`` skips the intervals.</span>
+<span class="sd">    """</span>
+    <span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">pred_a</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">pred_b</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"paired predictions must cover the same items"</span><span class="p">)</span>
+    <span class="n">pa</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">p</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pred_a</span><span class="p">])</span>
+    <span class="n">pb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">p</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pred_b</span><span class="p">])</span>
+    <span class="n">classes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">_top1_balanced</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">pa</span><span class="p">,</span> <span class="n">classes</span><span class="p">),</span> <span class="n">_top1_balanced</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">pb</span><span class="p">,</span> <span class="n">classes</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">m</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"a"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="mi">3</span><span class="p">),</span>
+            <span class="s2">"b"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="mi">3</span><span class="p">),</span>
+            <span class="s2">"difference"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="mi">3</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">((</span><span class="s2">"top1"</span><span class="p">,</span> <span class="s2">"balanced"</span><span class="p">))</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">n_boot</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">RandomState</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">_class_counts</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span> <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">diffs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">n_boot</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_boot</span><span class="p">):</span>
+            <span class="n">idx</span> <span class="o">=</span> <span class="n">_resample</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y_true</span><span class="p">),</span> <span class="n">rng</span><span class="p">,</span> <span class="n">groups</span><span class="p">)</span>
+            <span class="n">ra</span> <span class="o">=</span> <span class="n">_top1_balanced</span><span class="p">(</span><span class="n">y_true</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">pa</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">classes</span><span class="p">,</span> <span class="n">class_counts</span><span class="o">=</span><span class="n">counts</span><span class="p">)</span>
+            <span class="n">rb</span> <span class="o">=</span> <span class="n">_top1_balanced</span><span class="p">(</span><span class="n">y_true</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">pb</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">classes</span><span class="p">,</span> <span class="n">class_counts</span><span class="o">=</span><span class="n">counts</span><span class="p">)</span>
+            <span class="n">diffs</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">ra</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">rb</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ra</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">rb</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">((</span><span class="s2">"top1"</span><span class="p">,</span> <span class="s2">"balanced"</span><span class="p">)):</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">m</span><span class="p">][</span><span class="s2">"ci95"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_percentile_ci</span><span class="p">(</span><span class="n">diffs</span><span class="p">[:,</span> <span class="n">i</span><span class="p">])</span>
     <span class="k">return</span> <span class="n">out</span></div>
 
 
