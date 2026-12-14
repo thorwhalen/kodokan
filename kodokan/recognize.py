@@ -803,6 +803,35 @@ def held_out_learnable(y, groups) -> np.ndarray:
     return np.array([len(seen[label]) >= 2 for label in y.tolist()], dtype=bool)
 
 
+def class_mean_similarity(X, y, *, decimals: int = 3) -> dict:
+    """``target -> {other: weight}`` (0..1) from the distance between class-mean descriptors.
+
+    Each class is the mean of its rows of ``X``; the means are z-scored per dimension and
+    a pair's similarity is ``1 - distance / max distance``. The recognizer-free pose
+    proxy (``flashcards.build_confusability`` is this over the catalog), as a pure
+    function of ``(X, y)`` so a permutation null can rebuild it under shuffled labels.
+
+    >>> X = [[0.0, 0.0], [0.0, 0.2], [1.0, 1.0], [5.0, 5.0]]
+    >>> sim = class_mean_similarity(X, ["a", "a", "b", "c"])
+    >>> sim["a"]["b"] > sim["a"]["c"], sim["a"]["c"]
+    (True, 0.0)
+    """
+    from scipy.spatial.distance import cdist
+
+    X, y = np.asarray(X, dtype=float), np.asarray(y)
+    keys = list(dict.fromkeys(y.tolist()))
+    if len(keys) < 2:
+        return {}
+    M = np.stack([X[y == k].mean(axis=0) for k in keys])
+    M = (M - M.mean(0)) / (M.std(0) + 1e-9)
+    D = cdist(M, M)
+    S = 1.0 - D / (D.max() + 1e-9)
+    return {
+        a: {b: float(round(S[i, j], decimals)) for j, b in enumerate(keys) if j != i}
+        for i, a in enumerate(keys)
+    }
+
+
 def similarity_from_confusion(y_true, y_pred, *, symmetric: bool = True) -> dict:
     """``target -> {other: weight}`` (0..1) from a recognizer's confusions.
 

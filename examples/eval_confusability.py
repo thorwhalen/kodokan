@@ -4,17 +4,23 @@ The quiz picks distractors from a ``target -> {other: weight}`` similarity. Two 
 exist: the pose-shape proxy (:func:`kodokan.flashcards.build_confusability`, mean pooled
 descriptors) and the model's own leave-one-clip-out confusions
 (:func:`kodokan.flashcards.build_model_confusability`). This script measures the second
-on the data already on disk, under the harness of #7 (leave-one-clip-out, the techniques
-held in at least two clips, :func:`kodokan.recognize.held_out_learnable`):
+on the data already on disk, under the hold-out of #7 (leave-one-clip-out, the techniques
+shown by at least two sources, :func:`kodokan.recognize.held_out_learnable`):
 
 - **top-1** of the arm, with a cluster-bootstrap interval over clips, beside the no-signal
   level (the chance level under the same hold-out);
 - **agreement with the pose proxy**: the Spearman correlation between the model's and the
   proxy's similarity over every pair of techniques, and the share of the model's confusion
   mass that falls on each technique's three nearest techniques by pose;
-- a **permutation null** for both: the technique labels are shuffled across clips (each
-  technique keeps its number of clips) and the model rebuilt. A model whose confusions
-  are noise agrees with the proxy no better than its shuffled copies do.
+- a **permutation null** for both: the technique labels are shuffled across the clips of
+  each source (each technique keeps its number of clips per source), and both the model
+  *and the proxy* are rebuilt from the shuffled labels. Rebuilding the proxy matters: the
+  proxy's class means include the held-out clip, so a held-out clip the model maps to B
+  also pulls A's mean towards B, and the two agree even when the labels carry no signal.
+  A null that kept the true-label proxy would call that agreement significant.
+
+With ``n_perm`` permutations the smallest p is ``1 / (1 + n_perm)``; a p at that floor is
+printed as ``<=``.
 
 Usage::
 
@@ -33,8 +39,9 @@ import warnings
 import numpy as np
 from scipy.stats import spearmanr
 
-from kodokan.flashcards import build_catalog, build_confusability, catalog_descriptors
+from kodokan.flashcards import build_catalog, catalog_descriptors
 from kodokan.recognize import (
+    class_mean_similarity,
     classification_metrics,
     held_out_learnable,
     loo_pooled_predict,
@@ -42,7 +49,8 @@ from kodokan.recognize import (
     similarity_from_confusion,
 )
 
-#: name -> (lda_shrinkage, mirror): the plain arm and the best cross-source arm of #7
+#: name -> (lda_shrinkage, mirror): the plain arm and the classifier settings of #7's best
+#: cross-source arm
 ARMS = {"base": (None, False), "shrink_mirror": ("auto", True)}
 
 
@@ -77,16 +85,20 @@ def agreement(model_sim: dict, pose_sim: dict, keys, *, top: int = 3) -> dict:
     }
 
 
-def _shuffled(y, groups, rng):
-    """The labels with whole clips' techniques permuted (each technique keeps its clip count)."""
+def _shuffled(y, groups, strata, rng):
+    """The labels with whole clips' techniques permuted among the clips of each stratum
+    (a source), so each technique keeps its number of clips per source."""
     clips = list(dict.fromkeys(groups.tolist()))
     label_of = {g: y[groups == g][0] for g in clips}
-    perm = rng.permutation([label_of[g] for g in clips])
-    new = dict(zip(clips, perm))
+    stratum_of = {g: strata[groups == g][0] for g in clips}
+    new = {}
+    for stratum in dict.fromkeys(stratum_of.values()):
+        members = [g for g in clips if stratum_of[g] == stratum]
+        new.update(zip(members, rng.permutation([label_of[g] for g in members])))
     return np.array([new[g] for g in groups.tolist()])
 
 
-def run_arm(name, X, X_mirror, y, groups, pose_sim, keys, *, n_perm, n_boot, seed, k):
+def run_arm(name, X, X_mirror, y, groups, sources, *, n_perm, n_boot, seed, k):
     shrinkage, mirror = ARMS[name]
 
     def predict(labels):
@@ -106,14 +118,18 @@ def run_arm(name, X, X_mirror, y, groups, pose_sim, keys, *, n_perm, n_boot, see
     t0 = time.time()
     pred = predict(y)
     m = classification_metrics(y, pred, n_boot=n_boot, groups=groups, seed=seed)
-    observed = agreement(similarity_from_confusion(y, pred), pose_sim, keys)
+    keys = sorted(set(y.tolist()))
+
+    def agree(labels, predicted):
+        model_sim = similarity_from_confusion(labels, predicted)
+        return agreement(model_sim, class_mean_similarity(X, labels), keys)
+
+    observed = agree(y, pred)
     rng = np.random.default_rng(seed)
     null = []
     for _ in range(n_perm):
-        ys = _shuffled(y, groups, rng)
-        null.append(
-            agreement(similarity_from_confusion(ys, predict(ys)), pose_sim, keys)
-        )
+        ys = _shuffled(y, groups, sources, rng)
+        null.append(agree(ys, predict(ys)))
 
     def p_value(stat):
         obs = observed[stat]
@@ -137,6 +153,7 @@ def run_arm(name, X, X_mirror, y, groups, pose_sim, keys, *, n_perm, n_boot, see
         "n_demos": int(len(y)),
         "n_techniques": len(keys),
         "n_clips": int(len(set(groups.tolist()))),
+        "n_sources": int(len(set(sources.tolist()))),
         "top1": m["top1"],
         "top1_ci95": m.get("top1_ci"),
         "no_signal_level": round(no_signal_level(y, groups), 4),
@@ -152,6 +169,12 @@ def run_arm(name, X, X_mirror, y, groups, pose_sim, keys, *, n_perm, n_boot, see
         "n_perm": n_perm,
         "seconds": round(time.time() - t0, 1),
     }
+
+
+def _fmt_p(p, n_perm):
+    if p is None:
+        return "—"
+    return f"<={p:.3g}" if p <= 1 / (1 + n_perm) + 1e-12 else f"={p:.3g}"
 
 
 def _fmt_ci(v, ci):
@@ -170,8 +193,8 @@ def markdown(rows) -> str:
         )
         out.append(
             f"| {r['arm']} | {_fmt_ci(r['top1'], r['top1_ci95'])} | {r['no_signal_level']:.3f} | "
-            f"{r['spearman_with_pose']:.3f} ({sn[0]}, {sn[1]}; p={r['spearman_p']}) | "
-            f"{r['mass_on_pose_top3']} ({mn[0]}, {mn[1]}; p={r['mass_p']}; {r['mass_if_uniform']}) |"
+            f"{r['spearman_with_pose']:.3f} ({sn[0]}, {sn[1]}; p{_fmt_p(r['spearman_p'], r['n_perm'])}) | "
+            f"{r['mass_on_pose_top3']} ({mn[0]}, {mn[1]}; p{_fmt_p(r['mass_p'], r['n_perm'])}; {r['mass_if_uniform']}) |"
         )
     return "\n".join(out)
 
@@ -194,19 +217,14 @@ def main():
 
     catalog = build_catalog()
     d = catalog_descriptors(catalog)
-    keep = held_out_learnable(d["y"], d["groups"])
-    X, X_mirror, y, groups = (
-        d["X"][keep],
-        d["X_mirror"][keep],
-        d["y"][keep],
-        d["groups"][keep],
+    keep = held_out_learnable(d["y"], d["sources"])
+    X, X_mirror, y, groups, sources = (
+        d[k][keep] for k in ("X", "X_mirror", "y", "groups", "sources")
     )
-    keys = sorted(set(y.tolist()))
-    pose_sim = build_confusability({k: catalog[k] for k in keys})
     rows = []
     for name in args.arms:
         row = run_arm(
-            name, X, X_mirror, y, groups, pose_sim, keys,
+            name, X, X_mirror, y, groups, sources,
             n_perm=args.n_perm, n_boot=args.n_boot, seed=args.seed, k=args.k,
         )  # fmt: skip
         rows.append(row)
