@@ -816,15 +816,13 @@ def class_mean_similarity(X, y, *, decimals: int = 3) -> dict:
     >>> sim["a"]["b"] > sim["a"]["c"], sim["a"]["c"]
     (True, 0.0)
     """
-    from scipy.spatial.distance import cdist
-
     X, y = np.asarray(X, dtype=float), np.asarray(y)
     keys = list(dict.fromkeys(y.tolist()))
     if len(keys) < 2:
         return {}
     M = np.stack([X[y == k].mean(axis=0) for k in keys])
     M = (M - M.mean(0)) / (M.std(0) + 1e-9)
-    D = cdist(M, M)
+    D = np.linalg.norm(M[:, None, :] - M[None, :, :], axis=-1)
     S = 1.0 - D / (D.max() + 1e-9)
     return {
         a: {b: float(round(S[i, j], decimals)) for j, b in enumerate(keys) if j != i}
