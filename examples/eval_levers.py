@@ -42,6 +42,7 @@ from kodokan.recognize import (
     classification_metrics,
     loo_pooled_predict,
     mirror_feature,
+    no_signal_level,
     time_warp_feature,
     TIME_WARPS,
     paired_difference,
@@ -180,26 +181,6 @@ def predict(arm: Arm, demos: list[Demo], y: np.ndarray, groups, hold_out_clips: 
         lda_shrinkage=arm.shrinkage,
         k=k,
     )
-
-
-def no_signal_level(y: np.ndarray, groups=None) -> float:
-    """Expected top-1 of a guesser that ignores the features and draws a label with the
-    training fold's class frequencies, under the same hold-out as the evaluation.
-
-    Holding out a clip removes that clip's demos, leaving its technique one training clip
-    against two for the others, so across sources this sits below ``1 / n_classes``: it,
-    not the uniform guess, is the chance level.
-
-    >>> round(float(no_signal_level(np.array([0, 0, 1, 1]), np.array([0, 1, 2, 3]))), 3)
-    0.333
-    """
-    folds = np.arange(len(y)) if groups is None else np.asarray(groups)
-    hits = 0.0
-    for g in np.unique(folds):
-        test = folds == g
-        ytr = y[~test]
-        hits += sum(np.mean(ytr == t) for t in y[test])
-    return float(hits / len(y))
 
 
 def _fmt(m: dict, key: str) -> str:

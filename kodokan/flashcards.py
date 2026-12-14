@@ -343,26 +343,62 @@ def build_model_confusability(
     feature: str = "tori_angles_pos",
     method: str = "lda_knn",
     cross_source: bool = True,
+    lda_shrinkage: float | str | None = "auto",
+    mirror: bool = True,
 ) -> dict:
     """Technique×technique confusability from the recognizer's own leave-one-out confusions.
 
     Same shape as :func:`build_confusability`. Predictions are leave-one-clip-out
-    (``cross_source``) or leave-one-sample-out. Techniques the model never confuses get
-    no row entries; ``learning.merge_similarity`` / the strategies fall back as usual.
+    (``cross_source``) or leave-one-sample-out. The defaults are the best cross-source
+    arm measured on #7 (shrinkage LDA, ``lda_shrinkage="auto"``, trained with mirrored
+    copies, ``mirror``). Leave-one-clip-out keeps only techniques found in at least two
+    clips (:func:`~kodokan.recognize.held_out_learnable`): a technique with one clip can
+    never be predicted when that clip is held out, so its confusions are forced, not
+    learned. Techniques the model never confuses (or that were dropped) get no row
+    entries; ``learning.merge_similarity`` / the strategies fall back as usual.
+    """
+    import numpy as np
+
+    from kodokan.recognize import (
+        held_out_learnable,
+        loo_pooled_predict,
+        similarity_from_confusion,
+    )
+
+    d = catalog_descriptors(catalog, feature=feature)
+    y, groups = d["y"], d["groups"]
+    keep = held_out_learnable(y, groups) if cross_source else np.ones(len(y), bool)
+    if len(set(y[keep].tolist())) < 2:
+        return {}
+    preds = loo_pooled_predict(
+        d["X"][keep],
+        y[keep],
+        method=method,
+        groups=groups[keep] if cross_source else None,
+        X_aug=d["X_mirror"][keep] if mirror else None,
+        lda_shrinkage=lda_shrinkage if method == "lda_knn" else None,
+    )
+    return similarity_from_confusion(y[keep], preds)
+
+
+def catalog_descriptors(
+    catalog: dict | None = None, *, feature: str = "tori_angles_pos"
+) -> dict:
+    """Every usable demo of the catalog as pooled descriptors, for the recognizer.
+
+    Returns ``{"X", "X_mirror", "y", "groups"}``: ``X`` and ``X_mirror`` ``(n, d)`` (the
+    demo and its horizontal mirror), ``y`` the technique keys and ``groups`` the source
+    clip (``video_id``) of each demo. A demo with fewer than 4 usable frames is skipped;
+    with none, ``X`` and ``X_mirror`` are ``(0, 0)``.
     """
     import numpy as np
 
     from kodokan import store
-    from kodokan.recognize import (
-        demo_feature,
-        loo_pooled_predict,
-        pooled_descriptor,
-        similarity_from_confusion,
-    )
+    from kodokan.recognize import demo_feature, mirror_feature, pooled_descriptor
 
     catalog = catalog or build_catalog()
     ps = store.pose_store()
-    X, y, groups = [], [], []
+    X, X_mirror, y, groups = [], [], [], []
     for key, entry in catalog.items():
         for clip in entry["clips"]:
             if clip["video_id"] not in ps:
@@ -372,15 +408,16 @@ def build_model_confusability(
                 f = demo_feature(seq, d["start_s"], d["end_s"], mode=feature)
                 if len(f) >= 4:
                     X.append(pooled_descriptor(f))
+                    X_mirror.append(pooled_descriptor(mirror_feature(f, mode=feature)))
                     y.append(key)
                     groups.append(clip["video_id"])
-    if len(set(y)) < 2:
-        return {}
-    y = np.array(y)
-    preds = loo_pooled_predict(
-        np.stack(X), y, method=method, groups=groups if cross_source else None
-    )
-    return similarity_from_confusion(y, preds)
+    stack = lambda rows: np.stack(rows) if rows else np.zeros((0, 0))  # noqa: E731
+    return {
+        "X": stack(X),
+        "X_mirror": stack(X_mirror),
+        "y": np.array(y),
+        "groups": np.array(groups),
+    }
 
 
 def build_confusability(
