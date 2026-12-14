@@ -182,6 +182,25 @@ def predict(arm: Arm, demos: list[Demo], y: np.ndarray, groups, hold_out_clips: 
     )
 
 
+def no_signal_level(y: np.ndarray, groups=None) -> float:
+    """Expected top-1 of a guesser that ignores the features and draws a label with the
+    training fold's class frequencies, under the same hold-out as the evaluation.
+
+    Holding out a clip removes its technique's demos from training, so this sits below
+    ``1 / n_classes`` across sources: it, not the uniform guess, is the chance level.
+
+    >>> round(float(no_signal_level(np.array([0, 0, 1, 1]), np.array([0, 1, 2, 3]))), 3)
+    0.333
+    """
+    folds = np.arange(len(y)) if groups is None else np.asarray(groups)
+    hits = 0.0
+    for g in np.unique(folds):
+        test = folds == g
+        ytr = y[~test]
+        hits += sum(np.mean(ytr == t) for t in y[test])
+    return float(hits / len(y))
+
+
 def _fmt(m: dict, key: str) -> str:
     ci = m.get(f"{key}_ci95")
     return f"{m[key]:.3f}" + (f" [{ci[0]:.3f}, {ci[1]:.3f}]" if ci else "")
@@ -247,7 +266,8 @@ def main():
                 "balanced": m["balanced"],
                 "balanced_ci95": m.get("balanced_ci"),
                 "majority_baseline": m["majority_baseline"],
-                "chance_uniform": round(1.0 / m["n_classes"], 4),
+                "uniform_guess": round(1.0 / m["n_classes"], 4),
+                "no_signal_level": round(no_signal_level(y, groups if hold_out else None), 4),
                 "vs_base": paired_difference(
                     y, pred, base_pred, n_boot=args.n_boot, groups=groups
                 ),

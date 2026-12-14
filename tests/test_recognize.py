@@ -475,6 +475,23 @@ def test_cluster_bootstrap_balanced_counts_a_class_drawn_twice():
     assert np.allclose(m["top1_ci"], m["balanced_ci"])
 
 
+def test_cluster_bootstrap_balanced_with_two_unequal_clips_per_class():
+    """Several clips per class, of unequal sizes: the weighted balanced resamples centre on
+    the point estimate, and ``paired_difference`` of an arm with itself is exactly 0."""
+    from kodokan.recognize import classification_metrics, paired_difference
+
+    rng = np.random.RandomState(1)
+    sizes = rng.randint(2, 9, size=60)
+    groups = np.repeat(np.arange(60), sizes)
+    y = groups // 2  # 30 classes, two clips each
+    pred = np.where(rng.rand(len(y)) < 0.4, y, -1)
+    m = classification_metrics(y, pred, n_boot=400, groups=groups)
+    lo, hi = m["balanced_ci"]
+    assert lo < m["balanced"] < hi
+    d = paired_difference(y, pred, pred, n_boot=50, groups=groups)
+    assert d["balanced"]["ci95"] == [0.0, 0.0]
+
+
 def test_loo_refuses_a_single_group():
     from kodokan.recognize import loo_pooled_predict
 
