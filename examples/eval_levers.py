@@ -186,8 +186,9 @@ def no_signal_level(y: np.ndarray, groups=None) -> float:
     """Expected top-1 of a guesser that ignores the features and draws a label with the
     training fold's class frequencies, under the same hold-out as the evaluation.
 
-    Holding out a clip removes its technique's demos from training, so this sits below
-    ``1 / n_classes`` across sources: it, not the uniform guess, is the chance level.
+    Holding out a clip removes that clip's demos, leaving its technique one training clip
+    against two for the others, so across sources this sits below ``1 / n_classes``: it,
+    not the uniform guess, is the chance level.
 
     >>> round(float(no_signal_level(np.array([0, 0, 1, 1]), np.array([0, 1, 2, 3]))), 3)
     0.333

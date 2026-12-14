@@ -476,7 +476,7 @@ def test_cluster_bootstrap_balanced_counts_a_class_drawn_twice():
 
 
 def test_cluster_bootstrap_balanced_with_two_unequal_clips_per_class():
-    """Several clips per class, of unequal sizes: the weighted balanced resamples centre on
+    """Smoke test, several clips per class of unequal sizes: the balanced interval holds
     the point estimate, and ``paired_difference`` of an arm with itself is exactly 0."""
     from kodokan.recognize import classification_metrics, paired_difference
 
@@ -490,6 +490,24 @@ def test_cluster_bootstrap_balanced_with_two_unequal_clips_per_class():
     assert lo < m["balanced"] < hi
     d = paired_difference(y, pred, pred, n_boot=50, groups=groups)
     assert d["balanced"]["ci95"] == [0.0, 0.0]
+
+
+def test_no_signal_level_under_clip_hold_out():
+    import importlib.util
+    import pathlib
+
+    path = pathlib.Path(__file__).parents[1] / "examples" / "eval_levers.py"
+    spec = importlib.util.spec_from_file_location("eval_levers", path)
+    ev = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ev)
+    # leave-one-demo-out, two classes of two demos: each held-out demo's class is 1/3 of training
+    assert np.isclose(ev.no_signal_level(np.array([0, 0, 1, 1])), 1 / 3)
+    # three classes, two clips of one demo each, clips held out: 1/5, below 1/3
+    y = np.array([0, 0, 1, 1, 2, 2])
+    assert np.isclose(ev.no_signal_level(y, np.arange(6)), 1 / 5)
+    # two-demo clips held out whole: the held-out clip's class keeps 2 of 10 training demos
+    y2, g2 = np.repeat([0, 0, 1, 1, 2, 2], 2), np.repeat(np.arange(6), 2)
+    assert np.isclose(ev.no_signal_level(y2, g2), 2 / 10)
 
 
 def test_loo_refuses_a_single_group():
