@@ -361,6 +361,8 @@ def test_lda_fallback_is_counted_in_a_warning():
 def test_shrinkage_lda_runs_where_features_outnumber_rows(shrinkage):
     import warnings
 
+    pytest.importorskip("sklearn")  # an optional dependency: without it LDA falls back
+
     from kodokan.recognize import loo_pooled_predict
 
     X, y = _blobs(n_per=4, n_classes=3, dim=40)  # 40 features, 11 training rows
