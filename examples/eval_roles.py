@@ -19,7 +19,8 @@ directly comparable with its ``tori_angles_pos``; ``dropped`` counts the demos l
 
 Read the two-person arms with ``lda_knn`` and mirroring with care: they have 1176
 features against about 1500 training rows in 131 classes, where an unregularised LDA
-does badly. Compare representations with ``--method centroid`` as well.
+does badly. Compare representations with ``--method centroid`` or ``--lda-shrinkage auto``
+as well, and pass ``--cluster`` for intervals that resample whole clips.
 
 Usage::
 
@@ -34,32 +35,17 @@ import numpy as np
 from kodokan import store
 from kodokan.config import EVAL_MIN_TWO_PERSON_FRAC as MIN_2P
 from kodokan.recognize import (
-    _angles,
-    _clean,
-    _norm_positions,
+    ROLE_ARMS as ARMS,  # each arm combines the two people's *pooled* descriptors
     _window,
     loo_pooled_predict,
     mirror_feature,
+    paired_difference,
+    person_feature,
     pooled_descriptor,
     tori_index,
 )
 
 MODE = "tori_angles_pos"
-#: Each arm combines the two people's *pooled* descriptors (a person's unusable frames
-#: are dropped per person, so their per-frame sequences need not align).
-ARMS = {
-    "tori": lambda t, u: t,
-    "uke": lambda t, u: u,
-    "ordered": lambda t, u: np.concatenate([t, u]),
-    "symmetric": lambda t, u: np.concatenate([(t + u) / 2, np.abs(t - u)]),
-}
-
-
-def person_feature(kp, p):
-    """:func:`kodokan.recognize.demo_feature` of one given person's slot."""
-    return _clean(
-        np.stack([np.concatenate([_angles(f[p]), _norm_positions(f[p])]) for f in kp])
-    )
 
 
 def load_pairs():
@@ -92,26 +78,26 @@ def load_pairs():
     return pairs, np.array(labels), dropped
 
 
-def paired_difference(correct, baseline, *, n_boot, seed=0):
-    """Mean accuracy difference on the same demos, with a 95% bootstrap interval."""
-    diff = correct.astype(float) - baseline.astype(float)
-    if n_boot <= 0:  # 0 skips the bootstrap, as in eval_learned.py
-        return {"difference": round(float(diff.mean()), 3), "ci95": None}
-    draws = np.random.default_rng(seed).integers(0, len(diff), (n_boot, len(diff)))
-    low, high = np.percentile(diff[draws].mean(axis=1), [2.5, 97.5])
-    return {
-        "difference": round(float(diff.mean()), 3),
-        "ci95": [round(float(low), 3), round(float(high), 3)],
-    }
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--method", default="lda_knn", choices=["centroid", "knn", "lda_knn"]
     )
     ap.add_argument("--n-boot", type=int, default=10000)
+    ap.add_argument(
+        "--lda-shrinkage",
+        default=None,
+        help='LDA shrinkage for lda_knn: a float or "auto" (default: none)',
+    )
+    ap.add_argument(
+        "--cluster",
+        action="store_true",
+        help="bootstrap whole clips, not single demos (demos of one clip are correlated)",
+    )
     args = ap.parse_args()
+    shrinkage = args.lda_shrinkage
+    if shrinkage not in (None, "auto"):
+        shrinkage = float(shrinkage)
 
     pairs, y, dropped = load_pairs()
     described = {
@@ -122,6 +108,7 @@ def main():
         ],
     }
     baseline = None
+    groups = y if args.cluster else None  # one clip per technique: the label is the clip
     for mirror in (False, True):
         for arm, combine in ARMS.items():
             X = np.stack([combine(t, u) for t, u in described[False]])
@@ -130,8 +117,10 @@ def main():
                 if mirror
                 else None
             )
-            correct = loo_pooled_predict(X, y, method=args.method, X_aug=X_aug) == y
-            baseline = correct if baseline is None else baseline
+            pred = loo_pooled_predict(
+                X, y, method=args.method, X_aug=X_aug, lda_shrinkage=shrinkage
+            )
+            baseline = pred if baseline is None else baseline
             print(
                 json.dumps(
                     {
@@ -141,10 +130,10 @@ def main():
                         "n": len(y),
                         "dropped": dropped,
                         "n_classes": int(y.max()) + 1,
-                        "accuracy": round(float(correct.mean()), 3),
+                        "accuracy": round(float((pred == y).mean()), 3),
                         "vs_tori": paired_difference(
-                            correct, baseline, n_boot=args.n_boot
-                        ),
+                            y, pred, baseline, n_boot=args.n_boot, groups=groups
+                        )["top1"],
                     }
                 ),
                 flush=True,

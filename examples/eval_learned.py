@@ -21,6 +21,7 @@ from kodokan.recognize import (
     dtw_1nn_predict,
     loo_pooled_predict,
     mirror_feature,
+    per_class_metrics,
     pooled_descriptor,
     tori_decision,
     tori_decision_stats,
@@ -57,7 +58,27 @@ def main():
         default=[],
         help="also report LOO top-k accuracy of the app recognizer (pool_* only), e.g. 1 3 5",
     )
+    ap.add_argument(
+        "--lda-shrinkage",
+        default=None,
+        help='LDA shrinkage for pool_lda_knn: a float or "auto" (default: none)',
+    )
+    ap.add_argument(
+        "--cluster",
+        action="store_true",
+        help="bootstrap whole clips, not single demos (demos of one clip are correlated)",
+    )
+    ap.add_argument(
+        "--per-class",
+        type=int,
+        default=0,
+        metavar="N",
+        help="also report the N worst classes by recall",
+    )
     args = ap.parse_args()
+    shrinkage = args.lda_shrinkage
+    if shrinkage not in (None, "auto"):
+        shrinkage = float(shrinkage)
 
     ps, ss = store.pose_store(), store.segments_store()
     feats, labels = [], []
@@ -100,14 +121,23 @@ def main():
             else None
         )
         preds = loo_pooled_predict(
-            X, y, method=args.method.replace("pool_", ""), X_aug=X_aug
+            X,
+            y,
+            method=args.method.replace("pool_", ""),
+            X_aug=X_aug,
+            lda_shrinkage=shrinkage,
         )
 
-    m = classification_metrics(y, preds, n_boot=args.n_boot)
+    # one clip per technique here, so the label is the clip
+    m = classification_metrics(
+        y, preds, n_boot=args.n_boot, groups=y if args.cluster else None
+    )
     out = {
         "feature": args.feature,
         "method": args.method,
         "mirror": args.mirror,
+        "lda_shrinkage": shrinkage,
+        "ci_resamples": "clips" if args.cluster else "demos",
         "n_samples": m["n"],
         "n_classes": m["n_classes"],
         "accuracy": m["top1"],  # leakage-free LOO top-1 (within-clip: upper bound)
@@ -119,6 +149,8 @@ def main():
         "top_confusions": confusion_pairs(y, preds, top=5),
         "caveat": "within-clip LOO (class==1 video); upper bound, not clip-independent",
     }
+    if args.per_class:
+        out["worst_classes"] = per_class_metrics(y, preds)[: args.per_class]
     if args.topk and args.method.startswith("pool_"):
         from kodokan.recognizer import loo_top_k_accuracy
 

@@ -312,3 +312,209 @@ def test_mirror_augmentation_never_trains_on_the_held_out_copy():
     y = np.arange(5)
     preds = loo_pooled_predict(X, y, method="knn", k=1, X_aug=X.copy())
     assert not (preds == y).any()
+
+
+# ---- #7 methodology: folds per group, cluster bootstrap, per-class, paired, shrinkage ----
+
+
+def _blobs(n_per=5, n_classes=3, dim=8, seed=0):
+    rng = np.random.RandomState(seed)
+    X = np.vstack([rng.randn(n_per, dim) + 3 * c for c in range(n_classes)])
+    return X, np.repeat(np.arange(n_classes), n_per)
+
+
+@pytest.mark.parametrize("method", ["centroid", "knn", "lda_knn"])
+def test_singleton_groups_equal_leave_one_out(method):
+    """Fitting once per group is the same leave-one-out when every group is one item."""
+    from kodokan.recognize import loo_pooled_predict
+
+    X, y = _blobs()
+    plain = loo_pooled_predict(X, y, method=method, k=1)
+    grouped = loo_pooled_predict(X, y, method=method, k=1, groups=np.arange(len(y)))
+    assert (plain == grouped).all()
+
+
+def test_held_out_group_never_trains():
+    """A group's twin rows must not find each other: each group is held out whole."""
+    from kodokan.recognize import loo_pooled_predict
+
+    rng = np.random.RandomState(1)
+    base = rng.randn(6, 5) * 10
+    X = np.repeat(base, 2, axis=0)  # each row twice, in its own group
+    y = np.repeat(np.arange(6), 2)  # each group its own class
+    groups = np.repeat(np.arange(6), 2)
+    assert (loo_pooled_predict(X, y, method="knn", k=1) == y).all()  # twins leak
+    held = loo_pooled_predict(X, y, method="knn", k=1, groups=groups)
+    assert not (held == y).any()  # the class exists only in the held-out group
+
+
+def test_lda_fallback_is_counted_in_a_warning():
+    from kodokan.recognize import loo_pooled_predict
+
+    X, y = _blobs(n_classes=2)
+    X[0, 0] = np.nan  # scikit-learn refuses NaN, in the fit and in the transform
+    with pytest.warns(RuntimeWarning, match="LDA failed on 2 of 2 folds"):
+        loo_pooled_predict(X, y, method="lda_knn", groups=y)
+
+
+@pytest.mark.parametrize("shrinkage", ["auto", 0.5])
+def test_shrinkage_lda_runs_where_features_outnumber_rows(shrinkage):
+    import warnings
+
+    pytest.importorskip("sklearn")  # an optional dependency: without it LDA falls back
+
+    from kodokan.recognize import loo_pooled_predict
+
+    X, y = _blobs(n_per=4, n_classes=3, dim=40)  # 40 features, 11 training rows
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)  # no fold may fall back
+        pred = loo_pooled_predict(X, y, method="lda_knn", k=1, lda_shrinkage=shrinkage)
+    assert (pred == y).mean() > 0.9
+
+
+def test_cluster_resample_draws_whole_groups():
+    from kodokan.recognize import _resample
+
+    groups = np.array(["a", "a", "a", "b", "c", "c"])
+    rng = np.random.RandomState(0)
+    for _ in range(20):
+        idx = _resample(len(groups), rng, groups)
+        drawn = groups[idx]
+        for g in set(drawn):  # a drawn group comes with all its members, as often
+            assert (drawn == g).sum() % (groups == g).sum() == 0
+
+
+def test_cluster_bootstrap_is_wider_on_correlated_items():
+    """Ten copies of each clip are one observation, not ten: the cluster CI says so."""
+    from kodokan.recognize import classification_metrics
+
+    rng = np.random.RandomState(0)
+    clip_correct = rng.rand(12) < 0.5
+    y = np.repeat(np.arange(12), 10)
+    pred = np.where(np.repeat(clip_correct, 10), y, -1)
+    per_demo = classification_metrics(y, pred, n_boot=500, seed=0)["top1_ci"]
+    per_clip = classification_metrics(y, pred, n_boot=500, seed=0, groups=y)["top1_ci"]
+    assert per_clip[1] - per_clip[0] > 2 * (per_demo[1] - per_demo[0])
+
+
+def test_per_class_metrics_worst_first():
+    from kodokan.recognize import per_class_metrics
+
+    y = np.array([0, 0, 1, 1, 2, 2])
+    pred = [0, 0, 0, None, 2, 1]
+    rows = per_class_metrics(y, pred)
+    assert [r["class"] for r in rows] == [1, 2, 0]
+    by = {r["class"]: r for r in rows}
+    assert by[0] == {"class": 0, "n": 2, "recall": 1.0, "precision": 0.667}
+    assert by[1]["recall"] == 0.0 and by[1]["precision"] == 0.0
+    assert by[2]["recall"] == 0.5 and by[2]["precision"] == 1.0
+
+
+def test_paired_difference_of_identical_arms_is_zero():
+    from kodokan.recognize import paired_difference
+
+    y = np.repeat(np.arange(5), 4)
+    pred = np.roll(y, 3)
+    out = paired_difference(y, pred, pred, n_boot=200, groups=y)
+    assert out["top1"]["difference"] == 0 and out["top1"]["ci95"] == [0.0, 0.0]
+    better = paired_difference(y, y, pred, n_boot=200)
+    assert better["top1"]["difference"] > 0 and better["top1"]["ci95"][0] > 0
+    assert "ci95" not in paired_difference(y, y, pred, n_boot=0)["balanced"]
+    with pytest.raises(ValueError):
+        paired_difference(y, y[:-1], pred)
+
+
+def test_symmetric_role_arm_ignores_who_is_tori():
+    from kodokan.recognize import ROLE_ARMS
+
+    rng = np.random.RandomState(0)
+    t, u = rng.randn(6), rng.randn(6)
+    sym = ROLE_ARMS["symmetric"]
+    assert np.allclose(sym(t, u), sym(u, t))
+    assert not np.allclose(ROLE_ARMS["ordered"](t, u), ROLE_ARMS["ordered"](u, t))
+
+
+def test_stacked_augmented_copies_all_train_and_never_the_held_out():
+    """A (k, n, d) stack adds k copies of each training sample, none of the held-out one's."""
+    from kodokan.recognize import loo_pooled_predict
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(30, 4))
+    y = rng.integers(0, 3, size=30)  # labels unrelated to X: only a leaked copy could predict them
+    copies = np.stack([X, X])  # exact copies: a held-out sample's own copy would be its nearest neighbour
+    plain = loo_pooled_predict(X, y, method="knn", k=1)
+    stacked = loo_pooled_predict(X, y, method="knn", k=1, X_aug=copies)
+    assert (plain == stacked).all()  # duplicating the training rows changes neither scaling nor 1-NN
+    assert (stacked == y).mean() < 0.9
+    with pytest.raises(ValueError):
+        loo_pooled_predict(X, y, method="knn", X_aug=np.zeros((2, 5, 4)))
+
+
+def test_time_warp_keeps_length_and_ends():
+    from kodokan.recognize import time_warp_feature
+
+    f = np.cumsum(np.ones((20, 3)), axis=0)
+    for gamma, trim in ((0.8, (0.05, 0.0)), (1.25, (0.0, 0.05)), (1.0, (0.0, 0.0))):
+        w = time_warp_feature(f, gamma=gamma, trim=trim)
+        assert w.shape == f.shape
+        assert np.all(np.diff(w[:, 0]) >= 0)  # time stays monotone
+        # the ends are the trimmed ends: f[i] = i + 1, so a trim of t starts at 1 + t*19
+        assert np.isclose(w[0, 0], 1 + trim[0] * 19)
+        assert np.isclose(w[-1, 0], 1 + (1 - trim[1]) * 19)
+    assert time_warp_feature(f[:1]).shape == (1, 3)
+
+
+def test_cluster_bootstrap_balanced_counts_a_class_drawn_twice():
+    """One clip per class, equal clip sizes: top-1 and balanced must then agree in every
+    resample, so their intervals are the same (they were ~25% apart before)."""
+    from kodokan.recognize import classification_metrics
+
+    rng = np.random.RandomState(0)
+    y = np.repeat(np.arange(40), 5)
+    pred = np.where(rng.rand(len(y)) < 0.3, y, -1)
+    m = classification_metrics(y, pred, n_boot=300, groups=y)
+    assert m["top1"] == m["balanced"]
+    assert np.allclose(m["top1_ci"], m["balanced_ci"])
+
+
+def test_cluster_bootstrap_balanced_with_two_unequal_clips_per_class():
+    """Smoke test, several clips per class of unequal sizes: the balanced interval holds
+    the point estimate, and ``paired_difference`` of an arm with itself is exactly 0."""
+    from kodokan.recognize import classification_metrics, paired_difference
+
+    rng = np.random.RandomState(1)
+    sizes = rng.randint(2, 9, size=60)
+    groups = np.repeat(np.arange(60), sizes)
+    y = groups // 2  # 30 classes, two clips each
+    pred = np.where(rng.rand(len(y)) < 0.4, y, -1)
+    m = classification_metrics(y, pred, n_boot=400, groups=groups)
+    lo, hi = m["balanced_ci"]
+    assert lo < m["balanced"] < hi
+    d = paired_difference(y, pred, pred, n_boot=50, groups=groups)
+    assert d["balanced"]["ci95"] == [0.0, 0.0]
+
+
+def test_no_signal_level_under_clip_hold_out():
+    import importlib.util
+    import pathlib
+
+    path = pathlib.Path(__file__).parents[1] / "examples" / "eval_levers.py"
+    spec = importlib.util.spec_from_file_location("eval_levers", path)
+    ev = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ev)
+    # leave-one-demo-out, two classes of two demos: each held-out demo's class is 1/3 of training
+    assert np.isclose(ev.no_signal_level(np.array([0, 0, 1, 1])), 1 / 3)
+    # three classes, two clips of one demo each, clips held out: 1/5, below 1/3
+    y = np.array([0, 0, 1, 1, 2, 2])
+    assert np.isclose(ev.no_signal_level(y, np.arange(6)), 1 / 5)
+    # two-demo clips held out whole: the held-out clip's class keeps 2 of 10 training demos
+    y2, g2 = np.repeat([0, 0, 1, 1, 2, 2], 2), np.repeat(np.arange(6), 2)
+    assert np.isclose(ev.no_signal_level(y2, g2), 2 / 10)
+
+
+def test_loo_refuses_a_single_group():
+    from kodokan.recognize import loo_pooled_predict
+
+    X, y = np.random.RandomState(0).randn(6, 3), np.array([0, 0, 1, 1, 2, 2])
+    with pytest.raises(ValueError, match="nothing to train on"):
+        loo_pooled_predict(X, y, method="knn", groups=np.zeros(6))
