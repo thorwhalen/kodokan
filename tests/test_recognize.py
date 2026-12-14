@@ -430,3 +430,30 @@ def test_symmetric_role_arm_ignores_who_is_tori():
     sym = ROLE_ARMS["symmetric"]
     assert np.allclose(sym(t, u), sym(u, t))
     assert not np.allclose(ROLE_ARMS["ordered"](t, u), ROLE_ARMS["ordered"](u, t))
+
+
+def test_stacked_augmented_copies_all_train_and_never_the_held_out():
+    """A (k, n, d) stack adds k copies of each training sample, none of the held-out one's."""
+    from kodokan.recognize import loo_pooled_predict
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(30, 4))
+    y = rng.integers(0, 3, size=30)  # labels unrelated to X: only a leaked copy could predict them
+    copies = np.stack([X, X])  # exact copies: a held-out sample's own copy would be its nearest neighbour
+    plain = loo_pooled_predict(X, y, method="knn", k=1)
+    stacked = loo_pooled_predict(X, y, method="knn", k=1, X_aug=copies)
+    assert (plain == stacked).all()  # duplicating the training rows changes neither scaling nor 1-NN
+    assert (stacked == y).mean() < 0.9
+    with pytest.raises(ValueError):
+        loo_pooled_predict(X, y, method="knn", X_aug=np.zeros((2, 5, 4)))
+
+
+def test_time_warp_keeps_length_and_ends():
+    from kodokan.recognize import time_warp_feature
+
+    f = np.cumsum(np.ones((20, 3)), axis=0)
+    for gamma, trim in ((0.8, (0.05, 0.0)), (1.25, (0.0, 0.05)), (1.0, (0.0, 0.0))):
+        w = time_warp_feature(f, gamma=gamma, trim=trim)
+        assert w.shape == f.shape
+        assert np.all(np.diff(w[:, 0]) >= 0)  # time stays monotone
+    assert time_warp_feature(f[:1]).shape == (1, 3)

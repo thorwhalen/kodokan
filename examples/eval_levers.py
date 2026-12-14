@@ -42,6 +42,8 @@ from kodokan.recognize import (
     classification_metrics,
     loo_pooled_predict,
     mirror_feature,
+    time_warp_feature,
+    TIME_WARPS,
     paired_difference,
     person_feature,
     pooled_descriptor,
@@ -61,6 +63,7 @@ class Arm:
     method: str = "lda_knn"  # centroid | knn | lda_knn
     shrinkage: float | str | None = None  # LDA shrinkage (lda_knn only)
     mirror: bool = False
+    warp: bool = False  # time-warped copies (TIME_WARPS), lever 4
 
 
 #: The baseline is what the app uses: tori's features, unregularised LDA + kNN.
@@ -74,6 +77,8 @@ ARMS = {
     "sym_shrink": Arm("symmetric", shrinkage="auto"),
     "sym_shrink_mirror": Arm("symmetric", shrinkage="auto", mirror=True),
     "sym_centroid": Arm("symmetric", method="centroid"),
+    "warp": Arm("tori", warp=True),
+    "sym_shrink_warp": Arm("symmetric", shrinkage="auto", warp=True),
 }
 
 
@@ -84,6 +89,7 @@ class Demo:
     source: str
     pooled: tuple  # (tori, uke) pooled descriptors
     pooled_mirror: tuple  # the same, horizontally mirrored
+    pooled_warps: tuple = ()  # one (tori, uke) pair per TIME_WARPS entry
 
 
 def _source_of(vid: str, rec: dict) -> str:
@@ -131,6 +137,10 @@ def load_demos() -> tuple[list[Demo], int]:
                     source,
                     tuple(pooled_descriptor(f) for f in pair),
                     tuple(pooled_descriptor(mirror_feature(f, mode=MODE)) for f in pair),
+                    tuple(
+                        tuple(pooled_descriptor(time_warp_feature(f, gamma=g, trim=(a, b))) for f in pair)
+                        for g, a, b in TIME_WARPS
+                    ),
                 )
             )
     return demos, dropped
@@ -155,7 +165,12 @@ def protocol_sets(demos: list[Demo], protocols) -> Iterator[tuple[str, list[Demo
 def predict(arm: Arm, demos: list[Demo], y: np.ndarray, groups, hold_out_clips: bool):
     combine = ROLE_ARMS[arm.representation]
     X = np.stack([combine(*d.pooled) for d in demos])
-    X_aug = np.stack([combine(*d.pooled_mirror) for d in demos]) if arm.mirror else None
+    copies = []
+    if arm.mirror:
+        copies.append(np.stack([combine(*d.pooled_mirror) for d in demos]))
+    if arm.warp:
+        copies += [np.stack([combine(*d.pooled_warps[i]) for d in demos]) for i in range(len(TIME_WARPS))]
+    X_aug = np.stack(copies) if copies else None
     return loo_pooled_predict(
         X,
         y,

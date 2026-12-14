@@ -177,6 +177,41 @@ def pooled_descriptor(feat: np.ndarray, *, levels=(1, 2, 4)) -> np.ndarray:
     return np.concatenate(parts)
 
 
+# ---- time-warp augmentation (#7, lever 4) ----
+#
+# The pooled descriptor is a temporal pyramid (mean+std over 1, 2 and 4 segments), so
+# playing a demo uniformly faster or slower barely changes it. What does change it is
+# where the action falls in the window: a demo's start and end are cut by hand and
+# vary, and techniques differ in where their speed goes. A warp therefore trims a
+# little of one end and bends time (``t -> t ** gamma``) before pooling.
+
+#: The (gamma, trim at start, trim at end) of each time-warped copy.
+TIME_WARPS = ((0.8, 0.05, 0.0), (1.25, 0.0, 0.05))
+
+
+def time_warp_feature(feat: np.ndarray, *, gamma: float = 1.0, trim=(0.0, 0.0)) -> np.ndarray:
+    """``feat`` (frames x dims) with ``trim`` fractions cut from its ends and time bent by
+    ``gamma`` (``> 1`` lingers on the start, ``< 1`` on the end), linearly interpolated,
+    keeping the number of frames.
+
+    >>> f = np.arange(10.0)[:, None]
+    >>> bool(np.allclose(time_warp_feature(f), f))
+    True
+    >>> w = time_warp_feature(f, gamma=2.0).ravel()
+    >>> bool(w[0] == 0 and w[-1] == 9 and w[5] < 5)
+    True
+    """
+    n = len(feat)
+    if n < 2:
+        return feat.copy()
+    lo, hi = trim[0] * (n - 1), (1 - trim[1]) * (n - 1)
+    src = lo + (hi - lo) * np.linspace(0, 1, n) ** gamma
+    a = np.floor(src).astype(int)
+    b = np.minimum(a + 1, n - 1)
+    w = (src - a)[:, None]
+    return feat[a] * (1 - w) + feat[b] * w
+
+
 # ---- horizontal-mirror augmentation (#7, lever 4) ----
 #
 # Mirroring a frame negates x and swaps every left/right keypoint label, so a
@@ -297,8 +332,9 @@ def loo_pooled_predict(
     group. Otherwise it is plain leave-one-sample-out.
 
     ``X_aug`` (same shape as ``X``, row ``j`` an augmented copy of sample ``j``, e.g. the
-    pooled :func:`mirror_feature`) adds the copies of the TRAIN-fold samples to each
-    fold's training set; a held-out sample's own copy (and its group's) never trains.
+    pooled :func:`mirror_feature`; or a stack of such copies, shape ``(k, n, d)``) adds the
+    copies of the TRAIN-fold samples to each fold's training set; a held-out sample's own
+    copies (and its group's) never train.
 
     ``lda_shrinkage`` (``lda_knn`` only): ``None`` for the unregularised LDA, or a
     float / ``"auto"`` for a shrinkage LDA (:func:`_make_lda`). A fold whose LDA fails
@@ -307,6 +343,9 @@ def loo_pooled_predict(
     if method not in ("centroid", "knn", "lda_knn"):
         raise ValueError(f"unknown method {method!r}")
     n = len(X)
+    aug = None if X_aug is None else (X_aug[None] if np.ndim(X_aug) == 2 else np.asarray(X_aug))
+    if aug is not None and aug.shape[1:] != X.shape:
+        raise ValueError(f"X_aug has shape {np.shape(X_aug)}; X has {X.shape}")
     folds = np.asarray(groups) if groups is not None else np.arange(n)
     preds = np.empty(n, dtype=y.dtype)
     fallbacks, n_folds = 0, 0
@@ -315,8 +354,9 @@ def loo_pooled_predict(
         tr = ~test
         n_folds += 1
         Xtr, ytr = X[tr], y[tr]
-        if X_aug is not None:
-            Xtr, ytr = np.vstack([Xtr, X_aug[tr]]), np.concatenate([ytr, ytr])
+        if aug is not None:
+            Xtr = np.vstack([Xtr, *aug[:, tr]])
+            ytr = np.concatenate([ytr] * (1 + len(aug)))
         mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-9  # fit on train fold only
         Xtr, Xte = (Xtr - mu) / sd, (X[test] - mu) / sd
         if method == "centroid":
