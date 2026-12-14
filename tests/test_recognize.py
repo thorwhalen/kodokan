@@ -554,3 +554,76 @@ def test_source_of_finds_the_clips_folder_without_creating_any(tmp_path, monkeyp
     (tmp_path / "clips_efficient_judo" / "Uchi mata (abc).mp4").touch()
     assert acquire.source_of("abc", {}) == "efficient_judo"
     assert not (tmp_path / "clips_other").exists()
+
+
+def test_augmented_copies_do_not_change_the_knn_vote():
+    """An exact copy of every training sample must not shift the vote (#7)."""
+    from kodokan.recognize import loo_pooled_predict
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(30, 4))
+    y = np.array(list("abc") * 10)
+    plain = loo_pooled_predict(X, y, method="knn", k=3)
+    doubled = loo_pooled_predict(X, y, method="knn", k=3, X_aug=X.copy())
+    assert plain.tolist() == doubled.tolist()
+
+
+def test_permuted_clip_labels_stay_within_their_stratum():
+    from kodokan.recognize import permute_clip_labels
+
+    y = np.array(["a", "a", "b", "c", "d", "d"])
+    groups = np.array([0, 0, 1, 2, 3, 3])
+    strata = np.array(["s", "s", "s", "t", "t", "t"])
+    for seed in range(20):
+        out = permute_clip_labels(y, groups, np.random.default_rng(seed), strata=strata)
+        assert out[0] == out[1] and out[4] == out[5]
+        assert set(out[:3]) <= {"a", "b"} and set(out[3:]) <= {"c", "d"}
+
+
+def test_permuted_clip_labels_move_labels_and_keep_each_strata_set():
+    from kodokan.recognize import permute_clip_labels
+
+    y = np.array(list("abcdefgh"))
+    groups = np.arange(8)
+    strata = np.array(["s"] * 4 + ["t"] * 4)
+    outs = [permute_clip_labels(y, groups, np.random.default_rng(s), strata=strata) for s in range(10)]
+    assert any(o.tolist() != y.tolist() for o in outs)
+    assert all(sorted(o[:4]) == list("abcd") and sorted(o[4:]) == list("efgh") for o in outs)
+    with pytest.raises(ValueError, match="more than one label"):
+        permute_clip_labels(np.array(["a", "b"]), np.array([0, 0]), np.random.default_rng(0))
+
+
+def test_knn_vote_takes_object_labels_and_refuses_k_below_one():
+    from kodokan.recognize import knn_vote
+
+    assert knn_vote([0.2, 0.1], np.array(["a", "b"], dtype=object), k=1) == "b"
+    with pytest.raises(ValueError, match="at least 1"):
+        knn_vote([0.1], ["a"], k=0)
+
+
+def test_the_max_over_arms_null_pays_for_the_best_arm():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "examples" / "eval_levers.py"
+    spec = importlib.util.spec_from_file_location("eval_levers", path)
+    levers = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(levers)
+    null = [{"a": 0.01, "b": 0.03}, {"a": 0.02, "b": 0.01}, {"a": 0.01, "b": 0.01}]
+    out = levers.summarise_null({"a": 0.025, "b": 0.02}, null)
+    assert out["arms"]["a"]["p_own"] == 1 / 4  # nothing in a's own null reaches 0.025
+    assert out["arms"]["a"]["p_max_over_arms"] == 2 / 4  # the max reaches it once (0.03)
+    assert out["arms"]["b"]["p_own"] == 2 / 4
+
+
+def test_a_null_value_equal_to_the_observed_top1_counts():
+    """The observed top-1 must be compared unrounded: 1/3 ties 1/3, not 0.333 (#7)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "examples" / "eval_levers.py"
+    spec = importlib.util.spec_from_file_location("eval_levers", path)
+    levers = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(levers)
+    out = levers.summarise_null({"a": 1 / 3}, [{"a": 1 / 3}, {"a": 0.0}])
+    assert out["arms"]["a"]["p_own"] == 2 / 3
