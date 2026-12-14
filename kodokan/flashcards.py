@@ -250,7 +250,7 @@ def build_catalog(
     (default: :func:`kodokan.store.segments_store`).
     """
     from kodokan import store
-    from kodokan.acquire import canonical_technique_key
+    from kodokan.acquire import canonical_technique_key, source_of
     from kodokan.config import EVAL_MIN_TWO_PERSON_FRAC
 
     if min_two_person_frac is None:
@@ -280,7 +280,7 @@ def build_catalog(
         entry["clips"].append(
             {
                 "video_id": vid,
-                "source": rec.get("source", "unknown"),
+                "source": source_of(vid, rec),
                 "source_url": rec.get("source_url"),
                 "demos": [
                     {"start_s": d["start_s"], "end_s": d["end_s"]}
@@ -352,8 +352,9 @@ def build_model_confusability(
     (``cross_source``) or leave-one-sample-out. The classifier defaults are those of the
     best cross-source arm of #7 (shrinkage LDA, ``lda_shrinkage="auto"``, trained with
     mirrored copies, ``mirror``); the features here are the catalog's single-person
-    ``feature``, not #7's two-person windows, so its top-1 does not carry over (on this
-    harness it is not distinguishable from chance; see ``examples/eval_confusability.py``).
+    ``feature``, not #7's two-person windows. On this harness its top-1 is barely above
+    chance (2.7 % against a no-signal level of 0.7 %; the unregularised arm is consistent
+    with chance); see ``examples/eval_confusability.py``.
     With ``cross_source``, as in #7, only techniques shown by at least two sources are
     kept (:func:`~kodokan.recognize.held_out_learnable` over sources): a technique from
     one clip or one source has no independent training sample when its clip is held

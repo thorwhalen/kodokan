@@ -34,7 +34,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from kodokan import store
-from kodokan.acquire import SOURCES, canonical_technique_key, source_clips_dir
+from kodokan.acquire import canonical_technique_key, source_of
 from kodokan.config import EVAL_MIN_TWO_PERSON_FRAC as MIN_2P
 from kodokan.recognize import (
     ROLE_ARMS,
@@ -93,15 +93,6 @@ class Demo:
     pooled_warps: tuple = ()  # one (tori, uke) pair per TIME_WARPS entry
 
 
-def _source_of(vid: str, rec: dict) -> str:
-    if rec.get("source"):
-        return rec["source"]
-    for src in SOURCES:
-        if any(source_clips_dir(src).glob(f"*({vid}).mp4")):
-            return src
-    return "unknown"
-
-
 def load_demos() -> tuple[list[Demo], int]:
     """Every two-person demo whose two people both have enough usable frames, and
     how many were dropped for lack of frames."""
@@ -130,7 +121,7 @@ def load_demos() -> tuple[list[Demo], int]:
             if min(map(len, pair)) < MIN_FRAMES:
                 dropped += 1
                 continue
-            source = source or _source_of(vid, rec)
+            source = source or source_of(vid, rec)
             demos.append(
                 Demo(
                     vid,

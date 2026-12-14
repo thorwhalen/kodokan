@@ -138,6 +138,9 @@ def run_arm(name, X, X_mirror, y, groups, sources, *, n_perm, n_boot, seed, k):
             return None
         return (1 + sum(v >= obs for v in vals)) / (1 + len(vals))
 
+    def n_valid(stat):
+        return sum(r[stat] is not None and not np.isnan(r[stat]) for r in null)
+
     def null_summary(stat):
         vals = [r[stat] for r in null if r[stat] is not None and not np.isnan(r[stat])]
         return (
@@ -160,21 +163,23 @@ def run_arm(name, X, X_mirror, y, groups, sources, *, n_perm, n_boot, seed, k):
         "spearman_with_pose": round(observed["spearman"], 4),
         "spearman_null_median_max": null_summary("spearman"),
         "spearman_p": p_value("spearman"),
+        "spearman_n_valid": n_valid("spearman"),
         "mass_on_pose_top3": None
         if observed["mass_on_pose_top"] is None
         else round(observed["mass_on_pose_top"], 4),
         "mass_null_median_max": null_summary("mass_on_pose_top"),
         "mass_p": p_value("mass_on_pose_top"),
+        "mass_n_valid": n_valid("mass_on_pose_top"),
         "mass_if_uniform": round(3 / (len(keys) - 1), 4),
         "n_perm": n_perm,
         "seconds": round(time.time() - t0, 1),
     }
 
 
-def _fmt_p(p, n_perm):
+def _fmt_p(p, n_valid):
     if p is None:
         return "—"
-    return f"<={p:.3g}" if p <= 1 / (1 + n_perm) + 1e-12 else f"={p:.3g}"
+    return f"<={p:.3g}" if p <= 1 / (1 + n_valid) + 1e-12 else f"={p:.3g}"
 
 
 def _fmt_ci(v, ci):
@@ -193,8 +198,8 @@ def markdown(rows) -> str:
         )
         out.append(
             f"| {r['arm']} | {_fmt_ci(r['top1'], r['top1_ci95'])} | {r['no_signal_level']:.3f} | "
-            f"{r['spearman_with_pose']:.3f} ({sn[0]}, {sn[1]}; p{_fmt_p(r['spearman_p'], r['n_perm'])}) | "
-            f"{r['mass_on_pose_top3']} ({mn[0]}, {mn[1]}; p{_fmt_p(r['mass_p'], r['n_perm'])}; {r['mass_if_uniform']}) |"
+            f"{r['spearman_with_pose']:.3f} ({sn[0]}, {sn[1]}; p{_fmt_p(r['spearman_p'], r['spearman_n_valid'])}) | "
+            f"{r['mass_on_pose_top3']} ({mn[0]}, {mn[1]}; p{_fmt_p(r['mass_p'], r['mass_n_valid'])}; {r['mass_if_uniform']}) |"
         )
     return "\n".join(out)
 

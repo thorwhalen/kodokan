@@ -522,3 +522,24 @@ def test_held_out_learnable_drops_classes_seen_in_one_group():
     g = [0, 1, 1, 2, 2, 3]  # a: two clips; b: one clip of two demos; c: one clip
     assert held_out_learnable(y, g).tolist() == [True, True, True, False, False, False]
     assert held_out_learnable([], []).tolist() == []
+
+
+def test_class_mean_similarity_is_the_pose_proxy_shape():
+    from kodokan.recognize import class_mean_similarity
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(12, 3))
+    y = np.array(list("abcd") * 3)
+    sim = class_mean_similarity(X, y)
+    assert set(sim) == set("abcd")
+    assert all(set(row) == set("abcd") - {a} for a, row in sim.items())
+    assert all(sim[a][b] == sim[b][a] for a in sim for b in sim[a])
+    assert min(v for row in sim.values() for v in row.values()) == 0.0
+
+
+def test_source_of_prefers_the_record_and_falls_back_to_unknown(tmp_path, monkeypatch):
+    from kodokan import acquire
+
+    monkeypatch.setattr(acquire, "SOURCES", {})
+    assert acquire.source_of("abc", {"source": "efficient_judo"}) == "efficient_judo"
+    assert acquire.source_of("abc", {}) == "unknown"
