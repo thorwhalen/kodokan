@@ -189,7 +189,9 @@ def pooled_descriptor(feat: np.ndarray, *, levels=(1, 2, 4)) -> np.ndarray:
 TIME_WARPS = ((0.8, 0.05, 0.0), (1.25, 0.0, 0.05))
 
 
-def time_warp_feature(feat: np.ndarray, *, gamma: float = 1.0, trim=(0.0, 0.0)) -> np.ndarray:
+def time_warp_feature(
+    feat: np.ndarray, *, gamma: float = 1.0, trim=(0.0, 0.0)
+) -> np.ndarray:
     """``feat`` (frames x dims) with ``trim`` fractions cut from its ends and time bent by
     ``gamma`` (``> 1`` lingers on the start, ``< 1`` on the end), linearly interpolated,
     keeping the number of frames.
@@ -343,7 +345,11 @@ def loo_pooled_predict(
     if method not in ("centroid", "knn", "lda_knn"):
         raise ValueError(f"unknown method {method!r}")
     n = len(X)
-    aug = None if X_aug is None else (X_aug[None] if np.ndim(X_aug) == 2 else np.asarray(X_aug))
+    aug = (
+        None
+        if X_aug is None
+        else (X_aug[None] if np.ndim(X_aug) == 2 else np.asarray(X_aug))
+    )
     if aug is not None and aug.shape[1:] != X.shape:
         raise ValueError(f"X_aug has shape {np.shape(X_aug)}; X has {X.shape}")
     folds = np.asarray(groups) if groups is not None else np.arange(n)
@@ -458,7 +464,9 @@ def _bootstrap_ci(
     t1, bal = np.empty(n_boot), np.empty(n_boot)
     for b in range(n_boot):
         idx = _resample(n, rng, groups)
-        t1[b], bal[b] = _top1_balanced(y_true[idx], yp[idx], classes, class_counts=counts)
+        t1[b], bal[b] = _top1_balanced(
+            y_true[idx], yp[idx], classes, class_counts=counts
+        )
     return _percentile_ci(t1, alpha), _percentile_ci(bal, alpha)
 
 
