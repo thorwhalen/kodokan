@@ -373,7 +373,9 @@ def build_model_confusability(
 
     d = catalog_descriptors(catalog, feature=feature)
     y, groups = d["y"], d["groups"]
-    keep = held_out_learnable(y, d["sources"]) if cross_source else np.ones(len(y), bool)
+    keep = (
+        held_out_learnable(y, d["sources"]) if cross_source else np.ones(len(y), bool)
+    )
     if len(set(y[keep].tolist())) < 2:
         return {}
     preds = loo_pooled_predict(
