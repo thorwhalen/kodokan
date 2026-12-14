@@ -333,6 +333,10 @@ def permute_clip_labels(y, groups, rng, *, strata=None) -> np.ndarray:
     strata = np.zeros(len(y), dtype=int) if strata is None else np.asarray(strata)
     clips = list(dict.fromkeys(groups.tolist()))
     first = {g: int(np.flatnonzero(groups == g)[0]) for g in clips}
+    for g in clips:
+        in_clip = groups == g
+        if len(set(y[in_clip].tolist())) > 1 or len(set(strata[in_clip].tolist())) > 1:
+            raise ValueError(f"clip {g!r} has more than one label or stratum")
     new = {}
     for stratum in dict.fromkeys(strata[first[g]] for g in clips):
         members = [g for g in clips if strata[first[g]] == stratum]
@@ -354,7 +358,11 @@ def knn_vote(distances, labels, *, k: int = 3, sources=None):
     >>> knn_vote(d, y, k=3, sources=[0, 0, 1, 2])  # rows 0 and 1 are one source
     'b'
     """
-    distances, labels = np.asarray(distances), np.asarray(labels)
+    if k < 1:
+        raise ValueError(f"k should be at least 1, got {k}")
+    distances, labels = np.asarray(distances), np.asarray(labels).tolist()
+    if not labels:
+        raise ValueError("knn_vote needs at least one labelled neighbour")
     sources = np.arange(len(labels)) if sources is None else np.asarray(sources)
     votes: dict = {}  # label -> [count, rank of its nearest voter]
     seen: set = set()
@@ -362,7 +370,7 @@ def knn_vote(distances, labels, *, k: int = 3, sources=None):
         if sources[i] in seen:
             continue
         seen.add(sources[i])
-        count_rank = votes.setdefault(labels[i].item(), [0, rank])
+        count_rank = votes.setdefault(labels[i], [0, rank])
         count_rank[0] += 1
         if len(seen) == k:
             break

@@ -214,7 +214,7 @@ def summarise_null(observed: dict, null: list[dict]) -> dict:
     maxima = [max(r.values()) for r in null]
     arms = {
         a: {
-            "top1": obs,
+            "top1": round(obs, 4),
             "p_max_over_arms": (1 + sum(m >= obs for m in maxima)) / (1 + n),
             "p_own": (1 + sum(r[a] >= obs for r in null)) / (1 + n),
             "null_own_median_max": [round(float(np.median([r[a] for r in null])), 4), round(max(r[a] for r in null), 4)],
@@ -224,6 +224,7 @@ def summarise_null(observed: dict, null: list[dict]) -> dict:
     return {
         "n_perm": n,
         "p_floor": round(1 / (1 + n), 4),
+        "null": [{a: round(v, 5) for a, v in r.items()} for r in null],  # for re-analysis
         "null_max_over_arms_median_q95_max": [
             round(float(np.median(maxima)), 4),
             round(float(np.quantile(maxima, 0.95)), 4),
@@ -289,7 +290,7 @@ def main():
     rows, nulls = [], []
     for name, kept, y, hold_out in protocol_sets(demos, args.protocols):
         groups = np.array([d.vid for d in kept])
-        base_pred = None
+        base_pred, exact_top1 = None, {}
         for arm_name in arms:
             arm = ARMS[arm_name]
             t0 = time.time()
@@ -303,6 +304,7 @@ def main():
                 key = str(w.message).split(".")[0][:60]
                 warned[key] = warned.get(key, 0) + 1
             base_pred = pred if base_pred is None else base_pred
+            exact_top1[arm_name] = float(np.mean(pred == y))  # unrounded, for the null
             m = classification_metrics(y, pred, n_boot=args.n_boot, groups=groups)
             row = {
                 "protocol": name,
@@ -330,7 +332,7 @@ def main():
             print(json.dumps(row), flush=True)
         if hold_out and args.n_perm:
             strata = np.array([d.source for d in kept])
-            observed = {r["arm"]: r["top1"] for r in rows if r["protocol"] == name}
+            observed = exact_top1
             null = max_over_arms_null(
                 kept, y, groups, strata, arms, n_perm=args.n_perm, seed=args.seed, k=args.k
             )
