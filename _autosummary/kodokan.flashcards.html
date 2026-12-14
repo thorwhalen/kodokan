@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=173d7b4c"></script>
+    <script src="../_static/documentation_options.js?v=b345ff55"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.42" />
+  <meta name="docsearch:version" content="0.0.43" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -438,31 +438,34 @@ can be swapped for the model’s confusion matrix once recognition generalizes.<
 <tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.build_model_confusability" title="kodokan.flashcards.build_model_confusability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_model_confusability</span></code></a>([catalog, ...])</p></td>
 <td><p>Technique×technique confusability from the recognizer's own leave-one-out confusions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.clip_filename" title="kodokan.flashcards.clip_filename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clip_filename</span></code></a>(video_id, start_s, dur_s)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.catalog_descriptors" title="kodokan.flashcards.catalog_descriptors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">catalog_descriptors</span></code></a>([catalog, feature])</p></td>
+<td><p>Every usable demo of the catalog as pooled descriptors, for the recognizer.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.clip_filename" title="kodokan.flashcards.clip_filename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clip_filename</span></code></a>(video_id, start_s, dur_s)</p></td>
 <td><p>The web-app clip file for one demo segment, named by the segment's IDENTITY.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.confusable_distractors" title="kodokan.flashcards.confusable_distractors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">confusable_distractors</span></code></a>(target_key, keys, *, n)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.confusable_distractors" title="kodokan.flashcards.confusable_distractors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">confusable_distractors</span></code></a>(target_key, keys, *, n)</p></td>
 <td><p>Pick <code class="docutils literal notranslate"><span class="pre">n</span></code> distractor keys, preferring those most confusable with the target.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.log_response" title="kodokan.flashcards.log_response"><code class="xref py py-obj docutils literal notranslate"><span class="pre">log_response</span></code></a>(problem, chosen_index, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.log_response" title="kodokan.flashcards.log_response"><code class="xref py py-obj docutils literal notranslate"><span class="pre">log_response</span></code></a>(problem, chosen_index, *[, ...])</p></td>
 <td><p>Record a response (datetime + exact problem + choice + correctness + score).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.make_problem" title="kodokan.flashcards.make_problem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_problem</span></code></a>(catalog, target_key, *[, mode, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.make_problem" title="kodokan.flashcards.make_problem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_problem</span></code></a>(catalog, target_key, *[, mode, ...])</p></td>
 <td><p>Build a multiple-choice problem for <code class="docutils literal notranslate"><span class="pre">target_key</span></code> from a technique <code class="docutils literal notranslate"><span class="pre">catalog</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.next_target" title="kodokan.flashcards.next_target"><code class="xref py py-obj docutils literal notranslate"><span class="pre">next_target</span></code></a>(keys, history, *[, focus, rng])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.next_target" title="kodokan.flashcards.next_target"><code class="xref py py-obj docutils literal notranslate"><span class="pre">next_target</span></code></a>(keys, history, *[, focus, rng])</p></td>
 <td><p>Pick the next technique to quiz: unseen and often-missed (within <code class="docutils literal notranslate"><span class="pre">focus</span></code>) first.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.problem_from_keys" title="kodokan.flashcards.problem_from_keys"><code class="xref py py-obj docutils literal notranslate"><span class="pre">problem_from_keys</span></code></a>(catalog, target_key, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.problem_from_keys" title="kodokan.flashcards.problem_from_keys"><code class="xref py py-obj docutils literal notranslate"><span class="pre">problem_from_keys</span></code></a>(catalog, target_key, ...)</p></td>
 <td><p>Assemble a <a class="reference internal" href="#kodokan.flashcards.Problem" title="kodokan.flashcards.Problem"><code class="xref py py-class docutils literal notranslate"><span class="pre">Problem</span></code></a> from an already-chosen, ordered option set.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.responses_store" title="kodokan.flashcards.responses_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">responses_store</span></code></a>([directory])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.responses_store" title="kodokan.flashcards.responses_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">responses_store</span></code></a>([directory])</p></td>
 <td><p>A dict-like JSON store of logged responses (per-user, timestamped).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.score_response" title="kodokan.flashcards.score_response"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score_response</span></code></a>(correct_key, chosen_key, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.score_response" title="kodokan.flashcards.score_response"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score_response</span></code></a>(correct_key, chosen_key, *[, ...])</p></td>
 <td><p>Confusion-weighted credit in [0, 1].</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.flashcards.webapp_clip_segments" title="kodokan.flashcards.webapp_clip_segments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">webapp_clip_segments</span></code></a>(demos, *[, max_reps, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.flashcards.webapp_clip_segments" title="kodokan.flashcards.webapp_clip_segments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">webapp_clip_segments</span></code></a>(demos, *[, max_reps, ...])</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">(start_s,</span> <span class="pre">dur_s)</span></code> of each web-app clip cut from a source's <em>demos</em>.</p></td>
 </tr>
 </tbody>
@@ -528,11 +531,37 @@ confusion matrix once cross-source recognition works.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="kodokan.flashcards.build_model_confusability">
-<span class="sig-prename descclassname"><span class="pre">kodokan.flashcards.</span></span><span class="sig-name descname"><span class="pre">build_model_confusability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalog</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'tori_angles_pos'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lda_knn'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cross_source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/flashcards.html#build_model_confusability"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.flashcards.build_model_confusability" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">kodokan.flashcards.</span></span><span class="sig-name descname"><span class="pre">build_model_confusability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalog</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'tori_angles_pos'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lda_knn'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cross_source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lda_shrinkage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mirror</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/flashcards.html#build_model_confusability"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.flashcards.build_model_confusability" title="Link to this definition">#</a></dt>
 <dd><p>Technique×technique confusability from the recognizer’s own leave-one-out confusions.</p>
 <p>Same shape as <a class="reference internal" href="#kodokan.flashcards.build_confusability" title="kodokan.flashcards.build_confusability"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_confusability()</span></code></a>. Predictions are leave-one-clip-out
-(<code class="docutils literal notranslate"><span class="pre">cross_source</span></code>) or leave-one-sample-out. Techniques the model never confuses get
-no row entries; <code class="docutils literal notranslate"><span class="pre">learning.merge_similarity</span></code> / the strategies fall back as usual.</p>
+(<code class="docutils literal notranslate"><span class="pre">cross_source</span></code>) or leave-one-sample-out. The classifier defaults are those of the
+best cross-source arm of #7 (shrinkage LDA, <code class="docutils literal notranslate"><span class="pre">lda_shrinkage=&quot;auto&quot;</span></code>, trained with
+mirrored copies, <code class="docutils literal notranslate"><span class="pre">mirror</span></code>); the features here are the catalog’s single-person
+<code class="docutils literal notranslate"><span class="pre">feature</span></code>, not #7’s two-person windows. On this harness its top-1 is barely above
+chance (2.7 % against a no-signal level of 0.7 %; the unregularised arm is consistent
+with chance); see <code class="docutils literal notranslate"><span class="pre">examples/eval_confusability.py</span></code>.
+With <code class="docutils literal notranslate"><span class="pre">cross_source</span></code>, as in #7, only techniques shown by at least two sources are
+kept (<a class="reference internal" href="kodokan.recognize.html#kodokan.recognize.held_out_learnable" title="kodokan.recognize.held_out_learnable"><code class="xref py py-func docutils literal notranslate"><span class="pre">held_out_learnable()</span></code></a> over sources): a technique from
+one clip or one source has no independent training sample when its clip is held
+out, so its confusions are forced, not learned. Techniques the model never confuses,
+or that were dropped, get no row entries: the quiz’s distractor picker then falls
+back to random distractors for them (<code class="docutils literal notranslate"><span class="pre">learning.merge_similarity</span></code> with the pose
+proxy fills them instead).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kodokan.flashcards.catalog_descriptors">
+<span class="sig-prename descclassname"><span class="pre">kodokan.flashcards.</span></span><span class="sig-name descname"><span class="pre">catalog_descriptors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalog</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'tori_angles_pos'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/flashcards.html#catalog_descriptors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.flashcards.catalog_descriptors" title="Link to this definition">#</a></dt>
+<dd><p>Every usable demo of the catalog as pooled descriptors, for the recognizer.</p>
+<p>Returns <code class="docutils literal notranslate"><span class="pre">{&quot;X&quot;,</span> <span class="pre">&quot;X_mirror&quot;,</span> <span class="pre">&quot;y&quot;,</span> <span class="pre">&quot;groups&quot;,</span> <span class="pre">&quot;sources&quot;}</span></code>: <code class="docutils literal notranslate"><span class="pre">X</span></code> and <code class="docutils literal notranslate"><span class="pre">X_mirror</span></code>
+<code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">d)</span></code> (the demo and its horizontal mirror), <code class="docutils literal notranslate"><span class="pre">y</span></code> the technique keys, <code class="docutils literal notranslate"><span class="pre">groups</span></code>
+the clip (<code class="docutils literal notranslate"><span class="pre">video_id</span></code>) and <code class="docutils literal notranslate"><span class="pre">sources</span></code> the clip’s source of each demo. A demo with fewer than 4 usable frames is skipped;
+with none, <code class="docutils literal notranslate"><span class="pre">X</span></code> and <code class="docutils literal notranslate"><span class="pre">X_mirror</span></code> are <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">0)</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -717,6 +746,7 @@ if none qualify, the first demo yields one <code class="docutils literal notrans
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.build_catalog"><code class="docutils literal notranslate"><span class="pre">build_catalog()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.build_confusability"><code class="docutils literal notranslate"><span class="pre">build_confusability()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.build_model_confusability"><code class="docutils literal notranslate"><span class="pre">build_model_confusability()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.catalog_descriptors"><code class="docutils literal notranslate"><span class="pre">catalog_descriptors()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.clip_filename"><code class="docutils literal notranslate"><span class="pre">clip_filename()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.confusable_distractors"><code class="docutils literal notranslate"><span class="pre">confusable_distractors()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.flashcards.log_response"><code class="docutils literal notranslate"><span class="pre">log_response()</span></code></a></li>

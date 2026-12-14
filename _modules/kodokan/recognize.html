@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=173d7b4c"></script>
+    <script src="../../_static/documentation_options.js?v=b345ff55"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.42" />
+  <meta name="docsearch:version" content="0.0.43" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -923,7 +923,9 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="time_warp_feature">
 <a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.time_warp_feature">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">time_warp_feature</span><span class="p">(</span><span class="n">feat</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">gamma</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">trim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">time_warp_feature</span><span class="p">(</span>
+    <span class="n">feat</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">gamma</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">trim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""``feat`` (frames x dims) with ``trim`` fractions cut from its ends and time bent by</span>
 <span class="sd">    ``gamma`` (``&gt; 1`` lingers on the start, ``&lt; 1`` on the end), linearly interpolated,</span>
 <span class="sd">    keeping the number of frames.</span>
@@ -1089,7 +1091,11 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"centroid"</span><span class="p">,</span> <span class="s2">"knn"</span><span class="p">,</span> <span class="s2">"lda_knn"</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown method </span><span class="si">{</span><span class="n">method</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
-    <span class="n">aug</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">X_aug</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="n">X_aug</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">X_aug</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">X_aug</span><span class="p">))</span>
+    <span class="n">aug</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">X_aug</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="k">else</span> <span class="p">(</span><span class="n">X_aug</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">X_aug</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">X_aug</span><span class="p">))</span>
+    <span class="p">)</span>
     <span class="k">if</span> <span class="n">aug</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">aug</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">!=</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"X_aug has shape </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">X_aug</span><span class="p">)</span><span class="si">}</span><span class="s2">; X has </span><span class="si">{</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">folds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span> <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
@@ -1138,6 +1144,29 @@ window.runMermaid = runMermaid;</script>
             <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">return</span> <span class="n">preds</span></div>
+
+
+
+<div class="viewcode-block" id="no_signal_level">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.no_signal_level">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">no_signal_level</span><span class="p">(</span><span class="n">y</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Expected top-1 of a guesser that ignores the features and draws a label with the</span>
+<span class="sd">    training fold's class frequencies, under the same hold-out as the evaluation.</span>
+
+<span class="sd">    Holding out a clip removes that clip's demos, leaving its technique one training clip</span>
+<span class="sd">    against two for the others, so across sources this sits below ``1 / n_classes``: it,</span>
+<span class="sd">    not the uniform guess, is the chance level.</span>
+
+<span class="sd">    &gt;&gt;&gt; round(float(no_signal_level(np.array([0, 0, 1, 1]), np.array([0, 1, 2, 3]))), 3)</span>
+<span class="sd">    0.333</span>
+<span class="sd">    """</span>
+    <span class="n">folds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">))</span> <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">folds</span><span class="p">):</span>
+        <span class="n">test</span> <span class="o">=</span> <span class="n">folds</span> <span class="o">==</span> <span class="n">g</span>
+        <span class="n">ytr</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span>
+        <span class="n">hits</span> <span class="o">+=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">ytr</span> <span class="o">==</span> <span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">y</span><span class="p">[</span><span class="n">test</span><span class="p">])</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">hits</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">))</span></div>
 
 
 
@@ -1205,7 +1234,9 @@ window.runMermaid = runMermaid;</script>
     <span class="n">t1</span><span class="p">,</span> <span class="n">bal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n_boot</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n_boot</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_boot</span><span class="p">):</span>
         <span class="n">idx</span> <span class="o">=</span> <span class="n">_resample</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">groups</span><span class="p">)</span>
-        <span class="n">t1</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="n">bal</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="n">_top1_balanced</span><span class="p">(</span><span class="n">y_true</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">yp</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">classes</span><span class="p">,</span> <span class="n">class_counts</span><span class="o">=</span><span class="n">counts</span><span class="p">)</span>
+        <span class="n">t1</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="n">bal</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="n">_top1_balanced</span><span class="p">(</span>
+            <span class="n">y_true</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">yp</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">classes</span><span class="p">,</span> <span class="n">class_counts</span><span class="o">=</span><span class="n">counts</span>
+        <span class="p">)</span>
     <span class="k">return</span> <span class="n">_percentile_ci</span><span class="p">(</span><span class="n">t1</span><span class="p">,</span> <span class="n">alpha</span><span class="p">),</span> <span class="n">_percentile_ci</span><span class="p">(</span><span class="n">bal</span><span class="p">,</span> <span class="n">alpha</span><span class="p">)</span>
 
 
@@ -1522,6 +1553,57 @@ window.runMermaid = runMermaid;</script>
         <span class="k">for</span> <span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">p</span><span class="p">),</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">tally</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">kv</span><span class="p">:</span> <span class="o">-</span><span class="n">kv</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
     <span class="p">]</span>
     <span class="k">return</span> <span class="n">pairs</span><span class="p">[:</span><span class="n">top</span><span class="p">]</span> <span class="k">if</span> <span class="n">top</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">pairs</span></div>
+
+
+
+<div class="viewcode-block" id="held_out_learnable">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.held_out_learnable">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">held_out_learnable</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">groups</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Boolean mask of the samples whose class is in at least two groups.</span>
+
+<span class="sd">    Under leave-one-group-out, a class seen in one group only has no training sample</span>
+<span class="sd">    when that group is held out, so its samples are always misclassified: their</span>
+<span class="sd">    "confusions" are forced, not learned, and would read as similarity to whatever the</span>
+<span class="sd">    model guessed. Keep only the samples a held-out fold can still get right.</span>
+
+<span class="sd">    &gt;&gt;&gt; held_out_learnable(["a", "a", "b", "b"], [0, 1, 2, 2]).tolist()</span>
+<span class="sd">    [True, True, False, False]</span>
+<span class="sd">    """</span>
+    <span class="n">y</span><span class="p">,</span> <span class="n">groups</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
+    <span class="n">seen</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">g</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">groups</span><span class="o">.</span><span class="n">tolist</span><span class="p">()):</span>
+        <span class="n">seen</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">seen</span><span class="p">[</span><span class="n">label</span><span class="p">])</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">y</span><span class="o">.</span><span class="n">tolist</span><span class="p">()],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="class_mean_similarity">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.class_mean_similarity">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">class_mean_similarity</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">decimals</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``target -&gt; {other: weight}`` (0..1) from the distance between class-mean descriptors.</span>
+
+<span class="sd">    Each class is the mean of its rows of ``X``; the means are z-scored per dimension and</span>
+<span class="sd">    a pair's similarity is ``1 - distance / max distance``. The recognizer-free pose</span>
+<span class="sd">    proxy (``flashcards.build_confusability`` is this over the catalog), as a pure</span>
+<span class="sd">    function of ``(X, y)`` so a permutation null can rebuild it under shuffled labels.</span>
+
+<span class="sd">    &gt;&gt;&gt; X = [[0.0, 0.0], [0.0, 0.2], [1.0, 1.0], [5.0, 5.0]]</span>
+<span class="sd">    &gt;&gt;&gt; sim = class_mean_similarity(X, ["a", "a", "b", "c"])</span>
+<span class="sd">    &gt;&gt;&gt; sim["a"]["b"] &gt; sim["a"]["c"], sim["a"]["c"]</span>
+<span class="sd">    (True, 0.0)</span>
+<span class="sd">    """</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="n">M</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">X</span><span class="p">[</span><span class="n">y</span> <span class="o">==</span> <span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">])</span>
+    <span class="n">M</span> <span class="o">=</span> <span class="p">(</span><span class="n">M</span> <span class="o">-</span> <span class="n">M</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="n">M</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">)</span>
+    <span class="n">D</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">M</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">-</span> <span class="n">M</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">D</span> <span class="o">/</span> <span class="p">(</span><span class="n">D</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="n">a</span><span class="p">:</span> <span class="p">{</span><span class="n">b</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">S</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">],</span> <span class="n">decimals</span><span class="p">))</span> <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span> <span class="k">if</span> <span class="n">j</span> <span class="o">!=</span> <span class="n">i</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span>
+    <span class="p">}</span></div>
 
 
 

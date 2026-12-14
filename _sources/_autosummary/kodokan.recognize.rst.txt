@@ -15,14 +15,17 @@ kodokan.recognize
 
    .. autosummary::
    
+      class_mean_similarity
       classification_metrics
       confusion_pairs
       demo_feature
       dtw_1nn_accuracy
       dtw_1nn_predict
+      held_out_learnable
       loo_medoid_separability
       loo_pooled_predict
       mirror_feature
+      no_signal_level
       paired_bootstrap_separability
       paired_difference
       per_class_metrics

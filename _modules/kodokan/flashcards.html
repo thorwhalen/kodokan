@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=173d7b4c"></script>
+    <script src="../../_static/documentation_options.js?v=b345ff55"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.42" />
+  <meta name="docsearch:version" content="0.0.43" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -990,7 +990,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    (default: :func:`kodokan.store.segments_store`).</span>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan</span><span class="w"> </span><span class="kn">import</span> <span class="n">store</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan.acquire</span><span class="w"> </span><span class="kn">import</span> <span class="n">canonical_technique_key</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan.acquire</span><span class="w"> </span><span class="kn">import</span> <span class="n">canonical_technique_key</span><span class="p">,</span> <span class="n">source_of</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">EVAL_MIN_TWO_PERSON_FRAC</span>
 
     <span class="k">if</span> <span class="n">min_two_person_frac</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1020,7 +1020,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">entry</span><span class="p">[</span><span class="s2">"clips"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
             <span class="p">{</span>
                 <span class="s2">"video_id"</span><span class="p">:</span> <span class="n">vid</span><span class="p">,</span>
-                <span class="s2">"source"</span><span class="p">:</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="s2">"unknown"</span><span class="p">),</span>
+                <span class="s2">"source"</span><span class="p">:</span> <span class="n">source_of</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">rec</span><span class="p">),</span>
                 <span class="s2">"source_url"</span><span class="p">:</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_url"</span><span class="p">),</span>
                 <span class="s2">"demos"</span><span class="p">:</span> <span class="p">[</span>
                     <span class="p">{</span><span class="s2">"start_s"</span><span class="p">:</span> <span class="n">d</span><span class="p">[</span><span class="s2">"start_s"</span><span class="p">],</span> <span class="s2">"end_s"</span><span class="p">:</span> <span class="n">d</span><span class="p">[</span><span class="s2">"end_s"</span><span class="p">]}</span>
@@ -1092,26 +1092,71 @@ window.runMermaid = runMermaid;</script>
     <span class="n">feature</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"tori_angles_pos"</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"lda_knn"</span><span class="p">,</span>
     <span class="n">cross_source</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">lda_shrinkage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n">mirror</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Technique×technique confusability from the recognizer's own leave-one-out confusions.</span>
 
 <span class="sd">    Same shape as :func:`build_confusability`. Predictions are leave-one-clip-out</span>
-<span class="sd">    (``cross_source``) or leave-one-sample-out. Techniques the model never confuses get</span>
-<span class="sd">    no row entries; ``learning.merge_similarity`` / the strategies fall back as usual.</span>
+<span class="sd">    (``cross_source``) or leave-one-sample-out. The classifier defaults are those of the</span>
+<span class="sd">    best cross-source arm of #7 (shrinkage LDA, ``lda_shrinkage="auto"``, trained with</span>
+<span class="sd">    mirrored copies, ``mirror``); the features here are the catalog's single-person</span>
+<span class="sd">    ``feature``, not #7's two-person windows. On this harness its top-1 is barely above</span>
+<span class="sd">    chance (2.7 % against a no-signal level of 0.7 %; the unregularised arm is consistent</span>
+<span class="sd">    with chance); see ``examples/eval_confusability.py``.</span>
+<span class="sd">    With ``cross_source``, as in #7, only techniques shown by at least two sources are</span>
+<span class="sd">    kept (:func:`~kodokan.recognize.held_out_learnable` over sources): a technique from</span>
+<span class="sd">    one clip or one source has no independent training sample when its clip is held</span>
+<span class="sd">    out, so its confusions are forced, not learned. Techniques the model never confuses,</span>
+<span class="sd">    or that were dropped, get no row entries: the quiz's distractor picker then falls</span>
+<span class="sd">    back to random distractors for them (``learning.merge_similarity`` with the pose</span>
+<span class="sd">    proxy fills them instead).</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan.recognize</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+        <span class="n">held_out_learnable</span><span class="p">,</span>
+        <span class="n">loo_pooled_predict</span><span class="p">,</span>
+        <span class="n">similarity_from_confusion</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">d</span> <span class="o">=</span> <span class="n">catalog_descriptors</span><span class="p">(</span><span class="n">catalog</span><span class="p">,</span> <span class="n">feature</span><span class="o">=</span><span class="n">feature</span><span class="p">)</span>
+    <span class="n">y</span><span class="p">,</span> <span class="n">groups</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="s2">"y"</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="s2">"groups"</span><span class="p">]</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="n">held_out_learnable</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">d</span><span class="p">[</span><span class="s2">"sources"</span><span class="p">])</span> <span class="k">if</span> <span class="n">cross_source</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="nb">bool</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="n">preds</span> <span class="o">=</span> <span class="n">loo_pooled_predict</span><span class="p">(</span>
+        <span class="n">d</span><span class="p">[</span><span class="s2">"X"</span><span class="p">][</span><span class="n">keep</span><span class="p">],</span>
+        <span class="n">y</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
+        <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span>
+        <span class="n">groups</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span> <span class="k">if</span> <span class="n">cross_source</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">X_aug</span><span class="o">=</span><span class="n">d</span><span class="p">[</span><span class="s2">"X_mirror"</span><span class="p">][</span><span class="n">keep</span><span class="p">]</span> <span class="k">if</span> <span class="n">mirror</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">lda_shrinkage</span><span class="o">=</span><span class="n">lda_shrinkage</span> <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"lda_knn"</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">similarity_from_confusion</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">preds</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="catalog_descriptors">
+<a class="viewcode-back" href="../../_autosummary/kodokan.flashcards.html#kodokan.catalog_descriptors">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">catalog_descriptors</span><span class="p">(</span>
+    <span class="n">catalog</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">feature</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"tori_angles_pos"</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Every usable demo of the catalog as pooled descriptors, for the recognizer.</span>
+
+<span class="sd">    Returns ``{"X", "X_mirror", "y", "groups", "sources"}``: ``X`` and ``X_mirror``</span>
+<span class="sd">    ``(n, d)`` (the demo and its horizontal mirror), ``y`` the technique keys, ``groups``</span>
+<span class="sd">    the clip (``video_id``) and ``sources`` the clip's source of each demo. A demo with fewer than 4 usable frames is skipped;</span>
+<span class="sd">    with none, ``X`` and ``X_mirror`` are ``(0, 0)``.</span>
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan</span><span class="w"> </span><span class="kn">import</span> <span class="n">store</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan.recognize</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-        <span class="n">demo_feature</span><span class="p">,</span>
-        <span class="n">loo_pooled_predict</span><span class="p">,</span>
-        <span class="n">pooled_descriptor</span><span class="p">,</span>
-        <span class="n">similarity_from_confusion</span><span class="p">,</span>
-    <span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan.recognize</span><span class="w"> </span><span class="kn">import</span> <span class="n">demo_feature</span><span class="p">,</span> <span class="n">mirror_feature</span><span class="p">,</span> <span class="n">pooled_descriptor</span>
 
     <span class="n">catalog</span> <span class="o">=</span> <span class="n">catalog</span> <span class="ow">or</span> <span class="n">build_catalog</span><span class="p">()</span>
     <span class="n">ps</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">pose_store</span><span class="p">()</span>
-    <span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">groups</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">X_mirror</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="n">sources</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">catalog</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">for</span> <span class="n">clip</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"clips"</span><span class="p">]:</span>
             <span class="k">if</span> <span class="n">clip</span><span class="p">[</span><span class="s2">"video_id"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ps</span><span class="p">:</span>
@@ -1121,15 +1166,18 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">f</span> <span class="o">=</span> <span class="n">demo_feature</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">d</span><span class="p">[</span><span class="s2">"start_s"</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="s2">"end_s"</span><span class="p">],</span> <span class="n">mode</span><span class="o">=</span><span class="n">feature</span><span class="p">)</span>
                 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">4</span><span class="p">:</span>
                     <span class="n">X</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pooled_descriptor</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
+                    <span class="n">X_mirror</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pooled_descriptor</span><span class="p">(</span><span class="n">mirror_feature</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="n">feature</span><span class="p">)))</span>
                     <span class="n">y</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
                     <span class="n">groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">clip</span><span class="p">[</span><span class="s2">"video_id"</span><span class="p">])</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">y</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">{}</span>
-    <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
-    <span class="n">preds</span> <span class="o">=</span> <span class="n">loo_pooled_predict</span><span class="p">(</span>
-        <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="n">y</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="n">groups</span> <span class="k">if</span> <span class="n">cross_source</span> <span class="k">else</span> <span class="kc">None</span>
-    <span class="p">)</span>
-    <span class="k">return</span> <span class="n">similarity_from_confusion</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">preds</span><span class="p">)</span></div>
+                    <span class="n">sources</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">clip</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="s2">"unknown"</span><span class="p">))</span>
+    <span class="n">stack</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">rows</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="k">if</span> <span class="n">rows</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>  <span class="c1"># noqa: E731</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"X"</span><span class="p">:</span> <span class="n">stack</span><span class="p">(</span><span class="n">X</span><span class="p">),</span>
+        <span class="s2">"X_mirror"</span><span class="p">:</span> <span class="n">stack</span><span class="p">(</span><span class="n">X_mirror</span><span class="p">),</span>
+        <span class="s2">"y"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">y</span><span class="p">),</span>
+        <span class="s2">"groups"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">groups</span><span class="p">),</span>
+        <span class="s2">"sources"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">sources</span><span class="p">),</span>
+    <span class="p">}</span></div>
 
 
 
@@ -1145,16 +1193,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    confusion matrix once cross-source recognition works.</span>
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial.distance</span><span class="w"> </span><span class="kn">import</span> <span class="n">cdist</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan</span><span class="w"> </span><span class="kn">import</span> <span class="n">store</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan.recognize</span><span class="w"> </span><span class="kn">import</span> <span class="n">demo_feature</span><span class="p">,</span> <span class="n">pooled_descriptor</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">kodokan.recognize</span><span class="w"> </span><span class="kn">import</span> <span class="n">class_mean_similarity</span><span class="p">,</span> <span class="n">demo_feature</span><span class="p">,</span> <span class="n">pooled_descriptor</span>
 
     <span class="n">catalog</span> <span class="o">=</span> <span class="n">catalog</span> <span class="ow">or</span> <span class="n">build_catalog</span><span class="p">()</span>
     <span class="n">ps</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">pose_store</span><span class="p">()</span>
-    <span class="n">vecs</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">catalog</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">descs</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">clip</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"clips"</span><span class="p">]:</span>
             <span class="k">if</span> <span class="n">clip</span><span class="p">[</span><span class="s2">"video_id"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ps</span><span class="p">:</span>
                 <span class="k">continue</span>
@@ -1162,20 +1208,11 @@ window.runMermaid = runMermaid;</script>
             <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">clip</span><span class="p">[</span><span class="s2">"demos"</span><span class="p">]:</span>
                 <span class="n">f</span> <span class="o">=</span> <span class="n">demo_feature</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">d</span><span class="p">[</span><span class="s2">"start_s"</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="s2">"end_s"</span><span class="p">],</span> <span class="n">mode</span><span class="o">=</span><span class="n">feature</span><span class="p">)</span>
                 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">4</span><span class="p">:</span>
-                    <span class="n">descs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pooled_descriptor</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
-        <span class="k">if</span> <span class="n">descs</span><span class="p">:</span>
-            <span class="n">vecs</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">descs</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="n">keys</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">vecs</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+                    <span class="n">X</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pooled_descriptor</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
+                    <span class="n">y</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">y</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">{}</span>
-    <span class="n">M</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">vecs</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">])</span>
-    <span class="n">M</span> <span class="o">=</span> <span class="p">(</span><span class="n">M</span> <span class="o">-</span> <span class="n">M</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="n">M</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">)</span>
-    <span class="n">D</span> <span class="o">=</span> <span class="n">cdist</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">M</span><span class="p">)</span>
-    <span class="n">S</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">D</span> <span class="o">/</span> <span class="p">(</span><span class="n">D</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span>
-        <span class="n">keys</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span> <span class="p">{</span><span class="n">keys</span><span class="p">[</span><span class="n">j</span><span class="p">]:</span> <span class="nb">float</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">S</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">],</span> <span class="mi">3</span><span class="p">))</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">keys</span><span class="p">))</span> <span class="k">if</span> <span class="n">j</span> <span class="o">!=</span> <span class="n">i</span><span class="p">}</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">keys</span><span class="p">))</span>
-    <span class="p">}</span></div>
+    <span class="k">return</span> <span class="n">class_mean_similarity</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="n">y</span><span class="p">)</span></div>
 
 </pre></div>
 

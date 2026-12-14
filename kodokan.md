@@ -1,4 +1,4 @@
-> built 2026-12-14 07:18 UTC from 0ba97f8 (main) · kodokan 0.0.42. Details: build_info.json
+> built 2026-12-14 14:09 UTC from 2cb3177 (main) · kodokan 0.0.43. Details: build_info.json
 
 # index.html.md
 
@@ -181,13 +181,14 @@ once”) is skipped from the main line by default but can be fetched as a refere
 
 ### Functions
 
-| [`canonical_technique_key`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.canonical_technique_key)(title)                     | Normalize a clip title to a cross-source technique key.                            |
-|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [`download_source`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.download_source)(source, \*[, playlist_items, ...]) | Download a registered SOURCE playlist into its own clips dir.                      |
-| [`download_techniques`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.download_techniques)(\*[, playlist_items, ...])     | Download technique clips into the kodokan clips dir (PV skipped by default).       |
-| [`list_techniques`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.list_techniques)(\*[, include_pv])                  | List the playlist's videos (id, title, webpage_url, duration) without downloading. |
-| [`local_clips`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.local_clips)([directory])                           | List already-downloaded clips on disk (decouples processing from download).        |
-| [`source_clips_dir`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.source_clips_dir)(source)                           | Per-source clips directory (Kodokan keeps the legacy flat `clips/` dir).           |
+| [`canonical_technique_key`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.canonical_technique_key)(title)                     | Normalize a clip title to a cross-source technique key.                                                                                               |
+|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`download_source`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.download_source)(source, \*[, playlist_items, ...]) | Download a registered SOURCE playlist into its own clips dir.                                                                                         |
+| [`download_techniques`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.download_techniques)(\*[, playlist_items, ...])     | Download technique clips into the kodokan clips dir (PV skipped by default).                                                                          |
+| [`list_techniques`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.list_techniques)(\*[, include_pv])                  | List the playlist's videos (id, title, webpage_url, duration) without downloading.                                                                    |
+| [`local_clips`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.local_clips)([directory])                           | List already-downloaded clips on disk (decouples processing from download).                                                                           |
+| [`source_clips_dir`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.source_clips_dir)(source, \*[, create])             | Per-source clips directory (Kodokan keeps the legacy flat `clips/` dir).                                                                              |
+| [`source_of`](_autosummary/kodokan.acquire.html.md#kodokan.acquire.source_of)(video_id[, record])                      | The source a downloaded clip came from: its record's `source` if set, else the source whose clips folder holds `*(<video_id>).mp4`, else `"unknown"`. |
 
 ### kodokan.acquire.KODOKAN_PLAYLIST_URL *= 'https://www.youtube.com/playlist?list=PLtz539PTepc16H2iu5F3Q3D7_He1EYlIQ'*
 
@@ -253,12 +254,20 @@ matching video (e.g. the playlist-level info.json) are skipped.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### kodokan.acquire.source_clips_dir(source)
+### kodokan.acquire.source_clips_dir(source, , create=True)
 
 Per-source clips directory (Kodokan keeps the legacy flat `clips/` dir).
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### kodokan.acquire.source_of(video_id, record=None)
+
+The source a downloaded clip came from: its record’s `source` if set, else the
+source whose clips folder holds `*(<video_id>).mp4`, else `"unknown"`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
 # _autosummary/kodokan.canon3d.html.md
@@ -662,6 +671,7 @@ This module is the (UI-agnostic) logic + storage; a web UI plugs into it later.
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
 | [`build_confusability`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.build_confusability)([catalog, feature])            | Technique×technique similarity (0..1) from mean pooled pose descriptors.                                        |
 | [`build_model_confusability`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.build_model_confusability)([catalog, ...])          | Technique×technique confusability from the recognizer's own leave-one-out confusions.                           |
+| [`catalog_descriptors`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.catalog_descriptors)([catalog, feature])            | Every usable demo of the catalog as pooled descriptors, for the recognizer.                                     |
 | [`clip_filename`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.clip_filename)(video_id, start_s, dur_s)            | The web-app clip file for one demo segment, named by the segment's IDENTITY.                                    |
 | [`confusable_distractors`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.confusable_distractors)(target_key, keys, \*, n)    | Pick `n` distractor keys, preferring those most confusable with the target.                                     |
 | [`log_response`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.log_response)(problem, chosen_index, \*[, ...])     | Record a response (datetime + exact problem + choice + correctness + score).                                    |
@@ -714,13 +724,36 @@ confusion matrix once cross-source recognition works.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.flashcards.build_model_confusability(catalog=None, , feature='tori_angles_pos', method='lda_knn', cross_source=True)
+### kodokan.flashcards.build_model_confusability(catalog=None, , feature='tori_angles_pos', method='lda_knn', cross_source=True, lda_shrinkage='auto', mirror=True)
 
 Technique×technique confusability from the recognizer’s own leave-one-out confusions.
 
 Same shape as [`build_confusability()`](_autosummary/kodokan.flashcards.html.md#kodokan.flashcards.build_confusability). Predictions are leave-one-clip-out
-(`cross_source`) or leave-one-sample-out. Techniques the model never confuses get
-no row entries; `learning.merge_similarity` / the strategies fall back as usual.
+(`cross_source`) or leave-one-sample-out. The classifier defaults are those of the
+best cross-source arm of #7 (shrinkage LDA, `lda_shrinkage="auto"`, trained with
+mirrored copies, `mirror`); the features here are the catalog’s single-person
+`feature`, not #7’s two-person windows. On this harness its top-1 is barely above
+chance (2.7 % against a no-signal level of 0.7 %; the unregularised arm is consistent
+with chance); see `examples/eval_confusability.py`.
+With `cross_source`, as in #7, only techniques shown by at least two sources are
+kept ([`held_out_learnable()`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.held_out_learnable) over sources): a technique from
+one clip or one source has no independent training sample when its clip is held
+out, so its confusions are forced, not learned. Techniques the model never confuses,
+or that were dropped, get no row entries: the quiz’s distractor picker then falls
+back to random distractors for them (`learning.merge_similarity` with the pose
+proxy fills them instead).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### kodokan.flashcards.catalog_descriptors(catalog=None, , feature='tori_angles_pos')
+
+Every usable demo of the catalog as pooled descriptors, for the recognizer.
+
+Returns `{"X", "X_mirror", "y", "groups", "sources"}`: `X` and `X_mirror`
+`(n, d)` (the demo and its horizontal mirror), `y` the technique keys, `groups`
+the clip (`video_id`) and `sources` the clip’s source of each demo. A demo with fewer than 4 usable frames is skipped;
+with none, `X` and `X_mirror` are `(0, 0)`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -1638,29 +1671,32 @@ would overfit; the same harness scales to more techniques once more data is coll
 
 ### Functions
 
-| [`classification_metrics`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.classification_metrics)(y_true, y_pred, \*[, ...])   | Top-1, balanced (macro-recall), majority-class baseline, n_classes, n.                                                                                                                       |
-|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`confusion_pairs`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.confusion_pairs)(y_true, y_pred, \*[, top])          | Most-frequent misclassifications as `{true, pred, count}` (off-diagonal).                                                                                                                    |
-| [`demo_feature`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.demo_feature)(pose_seq, start_s, end_s, \*, mode)    | Per-frame features for one demo under a role/feature mode.                                                                                                                                   |
-| `dtw_1nn_accuracy`(feature_seqs, labels)                                                             |                                                                                                                                                                                              |
-| [`dtw_1nn_predict`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.dtw_1nn_predict)(feature_seqs, labels)               | Leave-one-out 1-NN by DTW distance; returns predicted label per item.                                                                                                                        |
-| [`loo_medoid_separability`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.loo_medoid_separability)(feats_by_tech, \*, ...)     | Leak-free (leave-one-demo-out medoid) technique-separability report.                                                                                                                         |
-| [`loo_pooled_predict`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.loo_pooled_predict)(X, y, \*[, method, k, ...])      | Leave-one-out (or leave-one-GROUP-out) predictions; preprocessing fit on train only.                                                                                                         |
-| [`mirror_feature`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.mirror_feature)(feat, \*, mode)                      | Per-frame features of the horizontally mirrored demo, from [`demo_feature()`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.demo_feature)'s.                                                                |
-| [`paired_bootstrap_separability`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.paired_bootstrap_separability)(rows_a, rows_b, \*)   | 95% percentile-bootstrap CIs for A, B and the PAIRED difference A−B.                                                                                                                         |
-| [`paired_difference`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.paired_difference)(y_true, pred_a, pred_b, \*)       | Top-1 and balanced accuracy of A and B on the SAME items, and A − B with 95% CIs.                                                                                                            |
-| [`per_class_metrics`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.per_class_metrics)(y_true, y_pred)                   | One row per true class: `n`, `recall`, and `precision` (`None` if never predicted).                                                                                                          |
-| [`person_feature`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.person_feature)(kp, p)                               | `tori_angles_pos` per-frame features of person slot `p` of a `(F, P, 17, 3)` window.                                                                                                         |
-| `pool_centroid_accuracy`(X, y)                                                                       |                                                                                                                                                                                              |
-| `pool_knn_accuracy`(X, y[, k])                                                                       |                                                                                                                                                                                              |
-| `pool_lda_knn_accuracy`(X, y[, k])                                                                   |                                                                                                                                                                                              |
-| [`pooled_descriptor`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.pooled_descriptor)(feat, \*[, levels])               | Temporal-pyramid pooled fixed-length descriptor (mean+std per segment).                                                                                                                      |
-| [`roc_auc_distances`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.roc_auc_distances)(genuine, impostor)                | Standard ROC-AUC for a *distance* score: `P(impostor > genuine)` (ties=0.5).                                                                                                                 |
-| [`similarity_from_confusion`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.similarity_from_confusion)(y_true, y_pred, \*)       | `target -> {other: weight}` (0..1) from a recognizer's confusions.                                                                                                                           |
-| [`time_warp_feature`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.time_warp_feature)(feat, \*[, gamma, trim])          | `feat` (frames x dims) with `trim` fractions cut from its ends and time bent by `gamma` (`> 1` lingers on the start, `< 1` on the end), linearly interpolated, keeping the number of frames. |
-| [`tori_decision`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.tori_decision)(pose_seq, start_s, end_s, \*[, ...])  | Tori (thrower) heuristic with a confidence margin and an abstain flag.                                                                                                                       |
-| [`tori_decision_stats`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.tori_decision_stats)(decisions)                      | Aggregate fall-back / abstain rates and median margin over decisions.                                                                                                                        |
-| [`tori_index`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.tori_index)(pose_seq, start_s, end_s)                | Heuristic tori slot (thin wrapper over [`tori_decision()`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.tori_decision)).                                                                                    |
+| [`class_mean_similarity`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.class_mean_similarity)(X, y, \*[, decimals])        | `target -> {other: weight}` (0..1) from the distance between class-mean descriptors.                                                                                                         |
+|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`classification_metrics`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.classification_metrics)(y_true, y_pred, \*[, ...])  | Top-1, balanced (macro-recall), majority-class baseline, n_classes, n.                                                                                                                       |
+| [`confusion_pairs`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.confusion_pairs)(y_true, y_pred, \*[, top])         | Most-frequent misclassifications as `{true, pred, count}` (off-diagonal).                                                                                                                    |
+| [`demo_feature`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.demo_feature)(pose_seq, start_s, end_s, \*, mode)   | Per-frame features for one demo under a role/feature mode.                                                                                                                                   |
+| `dtw_1nn_accuracy`(feature_seqs, labels)                                                            |                                                                                                                                                                                              |
+| [`dtw_1nn_predict`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.dtw_1nn_predict)(feature_seqs, labels)              | Leave-one-out 1-NN by DTW distance; returns predicted label per item.                                                                                                                        |
+| [`held_out_learnable`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.held_out_learnable)(y, groups)                      | Boolean mask of the samples whose class is in at least two groups.                                                                                                                           |
+| [`loo_medoid_separability`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.loo_medoid_separability)(feats_by_tech, \*, ...)    | Leak-free (leave-one-demo-out medoid) technique-separability report.                                                                                                                         |
+| [`loo_pooled_predict`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.loo_pooled_predict)(X, y, \*[, method, k, ...])     | Leave-one-out (or leave-one-GROUP-out) predictions; preprocessing fit on train only.                                                                                                         |
+| [`mirror_feature`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.mirror_feature)(feat, \*, mode)                     | Per-frame features of the horizontally mirrored demo, from [`demo_feature()`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.demo_feature)'s.                                                                |
+| [`no_signal_level`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.no_signal_level)(y[, groups])                       | Expected top-1 of a guesser that ignores the features and draws a label with the training fold's class frequencies, under the same hold-out as the evaluation.                               |
+| [`paired_bootstrap_separability`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.paired_bootstrap_separability)(rows_a, rows_b, \*)  | 95% percentile-bootstrap CIs for A, B and the PAIRED difference A−B.                                                                                                                         |
+| [`paired_difference`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.paired_difference)(y_true, pred_a, pred_b, \*)      | Top-1 and balanced accuracy of A and B on the SAME items, and A − B with 95% CIs.                                                                                                            |
+| [`per_class_metrics`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.per_class_metrics)(y_true, y_pred)                  | One row per true class: `n`, `recall`, and `precision` (`None` if never predicted).                                                                                                          |
+| [`person_feature`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.person_feature)(kp, p)                              | `tori_angles_pos` per-frame features of person slot `p` of a `(F, P, 17, 3)` window.                                                                                                         |
+| `pool_centroid_accuracy`(X, y)                                                                      |                                                                                                                                                                                              |
+| `pool_knn_accuracy`(X, y[, k])                                                                      |                                                                                                                                                                                              |
+| `pool_lda_knn_accuracy`(X, y[, k])                                                                  |                                                                                                                                                                                              |
+| [`pooled_descriptor`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.pooled_descriptor)(feat, \*[, levels])              | Temporal-pyramid pooled fixed-length descriptor (mean+std per segment).                                                                                                                      |
+| [`roc_auc_distances`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.roc_auc_distances)(genuine, impostor)               | Standard ROC-AUC for a *distance* score: `P(impostor > genuine)` (ties=0.5).                                                                                                                 |
+| [`similarity_from_confusion`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.similarity_from_confusion)(y_true, y_pred, \*)      | `target -> {other: weight}` (0..1) from a recognizer's confusions.                                                                                                                           |
+| [`time_warp_feature`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.time_warp_feature)(feat, \*[, gamma, trim])         | `feat` (frames x dims) with `trim` fractions cut from its ends and time bent by `gamma` (`> 1` lingers on the start, `< 1` on the end), linearly interpolated, keeping the number of frames. |
+| [`tori_decision`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.tori_decision)(pose_seq, start_s, end_s, \*[, ...]) | Tori (thrower) heuristic with a confidence margin and an abstain flag.                                                                                                                       |
+| [`tori_decision_stats`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.tori_decision_stats)(decisions)                     | Aggregate fall-back / abstain rates and median margin over decisions.                                                                                                                        |
+| [`tori_index`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.tori_index)(pose_seq, start_s, end_s)               | Heuristic tori slot (thin wrapper over [`tori_decision()`](_autosummary/kodokan.recognize.html.md#kodokan.recognize.tori_decision)).                                                                                    |
 
 ### Classes
 
@@ -1717,6 +1753,25 @@ threshold, or a fall-back) — the role label should not be trusted.
 * **Type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
+### kodokan.recognize.class_mean_similarity(X, y, , decimals=3)
+
+`target -> {other: weight}` (0..1) from the distance between class-mean descriptors.
+
+Each class is the mean of its rows of `X`; the means are z-scored per dimension and
+a pair’s similarity is `1 - distance / max distance`. The recognizer-free pose
+proxy (`flashcards.build_confusability` is this over the catalog), as a pure
+function of `(X, y)` so a permutation null can rebuild it under shuffled labels.
+
+```pycon
+>>> X = [[0.0, 0.0], [0.0, 0.2], [1.0, 1.0], [5.0, 5.0]]
+>>> sim = class_mean_similarity(X, ["a", "a", "b", "c"])
+>>> sim["a"]["b"] > sim["a"]["c"], sim["a"]["c"]
+(True, 0.0)
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### kodokan.recognize.classification_metrics(y_true, y_pred, , n_boot=0, seed=0, groups=None)
 
 Top-1, balanced (macro-recall), majority-class baseline, n_classes, n.
@@ -1758,6 +1813,23 @@ Leave-one-out 1-NN by DTW distance; returns predicted label per item.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### kodokan.recognize.held_out_learnable(y, groups)
+
+Boolean mask of the samples whose class is in at least two groups.
+
+Under leave-one-group-out, a class seen in one group only has no training sample
+when that group is held out, so its samples are always misclassified: their
+“confusions” are forced, not learned, and would read as similarity to whatever the
+model guessed. Keep only the samples a held-out fold can still get right.
+
+```pycon
+>>> held_out_learnable(["a", "a", "b", "b"], [0, 1, 2, 2]).tolist()
+[True, True, False, False]
+```
+
+* **Return type:**
+  `ndarray`
 
 ### kodokan.recognize.loo_medoid_separability(feats_by_tech, , distance, per_demo=False)
 
@@ -1810,6 +1882,23 @@ mirrored `seq` (tested), so mirrored training copies cost no pose estimation.
 
 * **Return type:**
   `ndarray`
+
+### kodokan.recognize.no_signal_level(y, groups=None)
+
+Expected top-1 of a guesser that ignores the features and draws a label with the
+training fold’s class frequencies, under the same hold-out as the evaluation.
+
+Holding out a clip removes that clip’s demos, leaving its technique one training clip
+against two for the others, so across sources this sits below `1 / n_classes`: it,
+not the uniform guess, is the chance level.
+
+```pycon
+>>> round(float(no_signal_level(np.array([0, 0, 1, 1]), np.array([0, 1, 2, 3]))), 3)
+0.333
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 ### kodokan.recognize.paired_bootstrap_separability(rows_a, rows_b, , n_boot=2000, seed=0)
 
@@ -2942,18 +3031,16 @@ The distinct part keys of a name, in order of appearance.
 
 # About this build
 
-This documentation was built on **2026-12-14 07:18 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc"><code>0ba97f8</code></a> on branch <code>main</code>, for **kodokan 0.0.42** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 14:09 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/2cb31773f726c85dd0b1c25d0fd2597e86780334"><code>2cb3177</code></a> on branch <code>main</code>, for **kodokan 0.0.43** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.42) is behind the latest release on PyPI (0.0.43): `pip install kodokan` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/kodokan/commit/0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc"><code>0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/kodokan/commit/2cb31773f726c85dd0b1c25d0fd2597e86780334"><code>2cb31773f726c85dd0b1c25d0fd2597e86780334</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2964,9 +3051,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/kodokan</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/kodokan/actions/runs/49233857968">49233857968</a>   |
+| Run          | <a href="https://github.com/thorwhalen/kodokan/actions/runs/49305092405">49305092405</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc</code> (in the history of the built commit) |
+| Event commit | <code>2cb31773f726c85dd0b1c25d0fd2597e86780334</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2991,13 +3078,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/kodokan/0.0.43/">0.0.43</a>, newer than the documented version (0.0.42).
+Latest release: <a href="https://pypi.org/project/kodokan/0.0.43/">0.0.43</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/kodokan && cd kodokan
-git checkout 0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc
+git checkout 2cb31773f726c85dd0b1c25d0fd2597e86780334
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

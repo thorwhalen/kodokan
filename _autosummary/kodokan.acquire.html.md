@@ -15,13 +15,14 @@ once”) is skipped from the main line by default but can be fetched as a refere
 
 ### Functions
 
-| [`canonical_technique_key`](#kodokan.acquire.canonical_technique_key)(title)                     | Normalize a clip title to a cross-source technique key.                            |
-|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [`download_source`](#kodokan.acquire.download_source)(source, \*[, playlist_items, ...]) | Download a registered SOURCE playlist into its own clips dir.                      |
-| [`download_techniques`](#kodokan.acquire.download_techniques)(\*[, playlist_items, ...])     | Download technique clips into the kodokan clips dir (PV skipped by default).       |
-| [`list_techniques`](#kodokan.acquire.list_techniques)(\*[, include_pv])                  | List the playlist's videos (id, title, webpage_url, duration) without downloading. |
-| [`local_clips`](#kodokan.acquire.local_clips)([directory])                           | List already-downloaded clips on disk (decouples processing from download).        |
-| [`source_clips_dir`](#kodokan.acquire.source_clips_dir)(source)                           | Per-source clips directory (Kodokan keeps the legacy flat `clips/` dir).           |
+| [`canonical_technique_key`](#kodokan.acquire.canonical_technique_key)(title)                     | Normalize a clip title to a cross-source technique key.                                                                                               |
+|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`download_source`](#kodokan.acquire.download_source)(source, \*[, playlist_items, ...]) | Download a registered SOURCE playlist into its own clips dir.                                                                                         |
+| [`download_techniques`](#kodokan.acquire.download_techniques)(\*[, playlist_items, ...])     | Download technique clips into the kodokan clips dir (PV skipped by default).                                                                          |
+| [`list_techniques`](#kodokan.acquire.list_techniques)(\*[, include_pv])                  | List the playlist's videos (id, title, webpage_url, duration) without downloading.                                                                    |
+| [`local_clips`](#kodokan.acquire.local_clips)([directory])                           | List already-downloaded clips on disk (decouples processing from download).                                                                           |
+| [`source_clips_dir`](#kodokan.acquire.source_clips_dir)(source, \*[, create])             | Per-source clips directory (Kodokan keeps the legacy flat `clips/` dir).                                                                              |
+| [`source_of`](#kodokan.acquire.source_of)(video_id[, record])                      | The source a downloaded clip came from: its record's `source` if set, else the source whose clips folder holds `*(<video_id>).mp4`, else `"unknown"`. |
 
 ### kodokan.acquire.KODOKAN_PLAYLIST_URL *= 'https://www.youtube.com/playlist?list=PLtz539PTepc16H2iu5F3Q3D7_He1EYlIQ'*
 
@@ -87,9 +88,17 @@ matching video (e.g. the playlist-level info.json) are skipped.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### kodokan.acquire.source_clips_dir(source)
+### kodokan.acquire.source_clips_dir(source, , create=True)
 
 Per-source clips directory (Kodokan keeps the legacy flat `clips/` dir).
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### kodokan.acquire.source_of(video_id, record=None)
+
+The source a downloaded clip came from: its record’s `source` if set, else the
+source whose clips folder holds `*(<video_id>).mp4`, else `"unknown"`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=173d7b4c"></script>
+    <script src="../_static/documentation_options.js?v=b345ff55"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.42" />
+  <meta name="docsearch:version" content="0.0.43" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -431,20 +431,26 @@ would overfit; the same harness scales to more techniques once more data is coll
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.classification_metrics" title="kodokan.recognize.classification_metrics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification_metrics</span></code></a>(y_true, y_pred, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.class_mean_similarity" title="kodokan.recognize.class_mean_similarity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">class_mean_similarity</span></code></a>(X, y, *[, decimals])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">target</span> <span class="pre">-&gt;</span> <span class="pre">{other:</span> <span class="pre">weight}</span></code> (0..1) from the distance between class-mean descriptors.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.classification_metrics" title="kodokan.recognize.classification_metrics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification_metrics</span></code></a>(y_true, y_pred, *[, ...])</p></td>
 <td><p>Top-1, balanced (macro-recall), majority-class baseline, n_classes, n.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.confusion_pairs" title="kodokan.recognize.confusion_pairs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">confusion_pairs</span></code></a>(y_true, y_pred, *[, top])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.confusion_pairs" title="kodokan.recognize.confusion_pairs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">confusion_pairs</span></code></a>(y_true, y_pred, *[, top])</p></td>
 <td><p>Most-frequent misclassifications as <code class="docutils literal notranslate"><span class="pre">{true,</span> <span class="pre">pred,</span> <span class="pre">count}</span></code> (off-diagonal).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.demo_feature" title="kodokan.recognize.demo_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">demo_feature</span></code></a>(pose_seq, start_s, end_s, *, mode)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.demo_feature" title="kodokan.recognize.demo_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">demo_feature</span></code></a>(pose_seq, start_s, end_s, *, mode)</p></td>
 <td><p>Per-frame features for one demo under a role/feature mode.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">dtw_1nn_accuracy</span></code>(feature_seqs, labels)</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">dtw_1nn_accuracy</span></code>(feature_seqs, labels)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.dtw_1nn_predict" title="kodokan.recognize.dtw_1nn_predict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dtw_1nn_predict</span></code></a>(feature_seqs, labels)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.dtw_1nn_predict" title="kodokan.recognize.dtw_1nn_predict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dtw_1nn_predict</span></code></a>(feature_seqs, labels)</p></td>
 <td><p>Leave-one-out 1-NN by DTW distance; returns predicted label per item.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.held_out_learnable" title="kodokan.recognize.held_out_learnable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">held_out_learnable</span></code></a>(y, groups)</p></td>
+<td><p>Boolean mask of the samples whose class is in at least two groups.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.loo_medoid_separability" title="kodokan.recognize.loo_medoid_separability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loo_medoid_separability</span></code></a>(feats_by_tech, *, ...)</p></td>
 <td><p>Leak-free (leave-one-demo-out medoid) technique-separability report.</p></td>
@@ -455,46 +461,49 @@ would overfit; the same harness scales to more techniques once more data is coll
 <tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.mirror_feature" title="kodokan.recognize.mirror_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mirror_feature</span></code></a>(feat, *, mode)</p></td>
 <td><p>Per-frame features of the horizontally mirrored demo, from <a class="reference internal" href="#kodokan.recognize.demo_feature" title="kodokan.recognize.demo_feature"><code class="xref py py-func docutils literal notranslate"><span class="pre">demo_feature()</span></code></a>'s.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.paired_bootstrap_separability" title="kodokan.recognize.paired_bootstrap_separability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">paired_bootstrap_separability</span></code></a>(rows_a, rows_b, *)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.no_signal_level" title="kodokan.recognize.no_signal_level"><code class="xref py py-obj docutils literal notranslate"><span class="pre">no_signal_level</span></code></a>(y[, groups])</p></td>
+<td><p>Expected top-1 of a guesser that ignores the features and draws a label with the training fold's class frequencies, under the same hold-out as the evaluation.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.paired_bootstrap_separability" title="kodokan.recognize.paired_bootstrap_separability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">paired_bootstrap_separability</span></code></a>(rows_a, rows_b, *)</p></td>
 <td><p>95% percentile-bootstrap CIs for A, B and the PAIRED difference A−B.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.paired_difference" title="kodokan.recognize.paired_difference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">paired_difference</span></code></a>(y_true, pred_a, pred_b, *)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.paired_difference" title="kodokan.recognize.paired_difference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">paired_difference</span></code></a>(y_true, pred_a, pred_b, *)</p></td>
 <td><p>Top-1 and balanced accuracy of A and B on the SAME items, and A − B with 95% CIs.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.per_class_metrics" title="kodokan.recognize.per_class_metrics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">per_class_metrics</span></code></a>(y_true, y_pred)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.per_class_metrics" title="kodokan.recognize.per_class_metrics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">per_class_metrics</span></code></a>(y_true, y_pred)</p></td>
 <td><p>One row per true class: <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">recall</span></code>, and <code class="docutils literal notranslate"><span class="pre">precision</span></code> (<code class="docutils literal notranslate"><span class="pre">None</span></code> if never predicted).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.person_feature" title="kodokan.recognize.person_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">person_feature</span></code></a>(kp, p)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.person_feature" title="kodokan.recognize.person_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">person_feature</span></code></a>(kp, p)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tori_angles_pos</span></code> per-frame features of person slot <code class="docutils literal notranslate"><span class="pre">p</span></code> of a <code class="docutils literal notranslate"><span class="pre">(F,</span> <span class="pre">P,</span> <span class="pre">17,</span> <span class="pre">3)</span></code> window.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">pool_centroid_accuracy</span></code>(X, y)</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">pool_centroid_accuracy</span></code>(X, y)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">pool_knn_accuracy</span></code>(X, y[, k])</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">pool_knn_accuracy</span></code>(X, y[, k])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">pool_lda_knn_accuracy</span></code>(X, y[, k])</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">pool_lda_knn_accuracy</span></code>(X, y[, k])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.pooled_descriptor" title="kodokan.recognize.pooled_descriptor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pooled_descriptor</span></code></a>(feat, *[, levels])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.pooled_descriptor" title="kodokan.recognize.pooled_descriptor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pooled_descriptor</span></code></a>(feat, *[, levels])</p></td>
 <td><p>Temporal-pyramid pooled fixed-length descriptor (mean+std per segment).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.roc_auc_distances" title="kodokan.recognize.roc_auc_distances"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roc_auc_distances</span></code></a>(genuine, impostor)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.roc_auc_distances" title="kodokan.recognize.roc_auc_distances"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roc_auc_distances</span></code></a>(genuine, impostor)</p></td>
 <td><p>Standard ROC-AUC for a <em>distance</em> score: <code class="docutils literal notranslate"><span class="pre">P(impostor</span> <span class="pre">&gt;</span> <span class="pre">genuine)</span></code> (ties=0.5).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.similarity_from_confusion" title="kodokan.recognize.similarity_from_confusion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">similarity_from_confusion</span></code></a>(y_true, y_pred, *)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.similarity_from_confusion" title="kodokan.recognize.similarity_from_confusion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">similarity_from_confusion</span></code></a>(y_true, y_pred, *)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">target</span> <span class="pre">-&gt;</span> <span class="pre">{other:</span> <span class="pre">weight}</span></code> (0..1) from a recognizer's confusions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.time_warp_feature" title="kodokan.recognize.time_warp_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">time_warp_feature</span></code></a>(feat, *[, gamma, trim])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.time_warp_feature" title="kodokan.recognize.time_warp_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">time_warp_feature</span></code></a>(feat, *[, gamma, trim])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">feat</span></code> (frames x dims) with <code class="docutils literal notranslate"><span class="pre">trim</span></code> fractions cut from its ends and time bent by <code class="docutils literal notranslate"><span class="pre">gamma</span></code> (<code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">1</span></code> lingers on the start, <code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">1</span></code> on the end), linearly interpolated, keeping the number of frames.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.tori_decision" title="kodokan.recognize.tori_decision"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tori_decision</span></code></a>(pose_seq, start_s, end_s, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.tori_decision" title="kodokan.recognize.tori_decision"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tori_decision</span></code></a>(pose_seq, start_s, end_s, *[, ...])</p></td>
 <td><p>Tori (thrower) heuristic with a confidence margin and an abstain flag.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.tori_decision_stats" title="kodokan.recognize.tori_decision_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tori_decision_stats</span></code></a>(decisions)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.tori_decision_stats" title="kodokan.recognize.tori_decision_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tori_decision_stats</span></code></a>(decisions)</p></td>
 <td><p>Aggregate fall-back / abstain rates and median margin over decisions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.tori_index" title="kodokan.recognize.tori_index"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tori_index</span></code></a>(pose_seq, start_s, end_s)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.tori_index" title="kodokan.recognize.tori_index"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tori_index</span></code></a>(pose_seq, start_s, end_s)</p></td>
 <td><p>Heuristic tori slot (thin wrapper over <a class="reference internal" href="#kodokan.recognize.tori_decision" title="kodokan.recognize.tori_decision"><code class="xref py py-func docutils literal notranslate"><span class="pre">tori_decision()</span></code></a>).</p></td>
 </tr>
 </tbody>
@@ -582,6 +591,27 @@ threshold, or a fall-back) — the role label should not be trusted.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="kodokan.recognize.class_mean_similarity">
+<span class="sig-prename descclassname"><span class="pre">kodokan.recognize.</span></span><span class="sig-name descname"><span class="pre">class_mean_similarity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">decimals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognize.html#class_mean_similarity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognize.class_mean_similarity" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">target</span> <span class="pre">-&gt;</span> <span class="pre">{other:</span> <span class="pre">weight}</span></code> (0..1) from the distance between class-mean descriptors.</p>
+<p>Each class is the mean of its rows of <code class="docutils literal notranslate"><span class="pre">X</span></code>; the means are z-scored per dimension and
+a pair’s similarity is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">distance</span> <span class="pre">/</span> <span class="pre">max</span> <span class="pre">distance</span></code>. The recognizer-free pose
+proxy (<code class="docutils literal notranslate"><span class="pre">flashcards.build_confusability</span></code> is this over the catalog), as a pure
+function of <code class="docutils literal notranslate"><span class="pre">(X,</span> <span class="pre">y)</span></code> so a permutation null can rebuild it under shuffled labels.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">X</span> <span class="o">=</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">]]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sim</span> <span class="o">=</span> <span class="n">class_mean_similarity</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sim</span><span class="p">[</span><span class="s2">"a"</span><span class="p">][</span><span class="s2">"b"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">sim</span><span class="p">[</span><span class="s2">"a"</span><span class="p">][</span><span class="s2">"c"</span><span class="p">],</span> <span class="n">sim</span><span class="p">[</span><span class="s2">"a"</span><span class="p">][</span><span class="s2">"c"</span><span class="p">]</span>
+<span class="go">(True, 0.0)</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="kodokan.recognize.classification_metrics">
 <span class="sig-prename descclassname"><span class="pre">kodokan.recognize.</span></span><span class="sig-name descname"><span class="pre">classification_metrics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_pred</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_boot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groups</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognize.html#classification_metrics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognize.classification_metrics" title="Link to this definition">#</a></dt>
 <dd><p>Top-1, balanced (macro-recall), majority-class baseline, n_classes, n.</p>
@@ -632,6 +662,25 @@ count. A <code class="docutils literal notranslate"><span class="pre">pred</span
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kodokan.recognize.held_out_learnable">
+<span class="sig-prename descclassname"><span class="pre">kodokan.recognize.</span></span><span class="sig-name descname"><span class="pre">held_out_learnable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groups</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognize.html#held_out_learnable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognize.held_out_learnable" title="Link to this definition">#</a></dt>
+<dd><p>Boolean mask of the samples whose class is in at least two groups.</p>
+<p>Under leave-one-group-out, a class seen in one group only has no training sample
+when that group is held out, so its samples are always misclassified: their
+“confusions” are forced, not learned, and would read as similarity to whatever the
+model guessed. Keep only the samples a held-out fold can still get right.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">held_out_learnable</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="go">[True, True, False, False]</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -694,6 +743,25 @@ mirrored <code class="docutils literal notranslate"><span class="pre">seq</span>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kodokan.recognize.no_signal_level">
+<span class="sig-prename descclassname"><span class="pre">kodokan.recognize.</span></span><span class="sig-name descname"><span class="pre">no_signal_level</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groups</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognize.html#no_signal_level"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognize.no_signal_level" title="Link to this definition">#</a></dt>
+<dd><p>Expected top-1 of a guesser that ignores the features and draws a label with the
+training fold’s class frequencies, under the same hold-out as the evaluation.</p>
+<p>Holding out a clip removes that clip’s demos, leaving its technique one training clip
+against two for the others, so across sources this sits below <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">n_classes</span></code>: it,
+not the uniform guess, is the chance level.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">no_signal_level</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]))),</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">0.333</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -918,13 +986,16 @@ when you need the confidence margin / abstain flag.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.ToriDecision.abstained"><code class="docutils literal notranslate"><span class="pre">ToriDecision.abstained</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.class_mean_similarity"><code class="docutils literal notranslate"><span class="pre">class_mean_similarity()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.classification_metrics"><code class="docutils literal notranslate"><span class="pre">classification_metrics()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.confusion_pairs"><code class="docutils literal notranslate"><span class="pre">confusion_pairs()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.demo_feature"><code class="docutils literal notranslate"><span class="pre">demo_feature()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.dtw_1nn_predict"><code class="docutils literal notranslate"><span class="pre">dtw_1nn_predict()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.held_out_learnable"><code class="docutils literal notranslate"><span class="pre">held_out_learnable()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.loo_medoid_separability"><code class="docutils literal notranslate"><span class="pre">loo_medoid_separability()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.loo_pooled_predict"><code class="docutils literal notranslate"><span class="pre">loo_pooled_predict()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.mirror_feature"><code class="docutils literal notranslate"><span class="pre">mirror_feature()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.no_signal_level"><code class="docutils literal notranslate"><span class="pre">no_signal_level()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.paired_bootstrap_separability"><code class="docutils literal notranslate"><span class="pre">paired_bootstrap_separability()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.paired_difference"><code class="docutils literal notranslate"><span class="pre">paired_difference()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.per_class_metrics"><code class="docutils literal notranslate"><span class="pre">per_class_metrics()</span></code></a></li>

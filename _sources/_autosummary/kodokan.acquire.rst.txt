@@ -21,4 +21,5 @@ kodokan.acquire
       list_techniques
       local_clips
       source_clips_dir
+      source_of
    

@@ -5,19 +5,17 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-14 07:18 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc"><code>0ba97f8</code></a> on branch <code>main</code>, for **kodokan 0.0.42** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 14:09 UTC** from commit <a href="https://github.com/thorwhalen/kodokan/commit/2cb31773f726c85dd0b1c25d0fd2597e86780334"><code>2cb3177</code></a> on branch <code>main</code>, for **kodokan 0.0.43** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.42) is behind the latest release on PyPI (0.0.43): `pip install kodokan` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/kodokan/commit/0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc"><code>0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/kodokan/commit/2cb31773f726c85dd0b1c25d0fd2597e86780334"><code>2cb31773f726c85dd0b1c25d0fd2597e86780334</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>thorwhalen/kodokan</code> |
-| Run | <a href="https://github.com/thorwhalen/kodokan/actions/runs/49233857968">49233857968</a> |
+| Run | <a href="https://github.com/thorwhalen/kodokan/actions/runs/49305092405">49305092405</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc</code> (in the history of the built commit) |
+| Event commit | <code>2cb31773f726c85dd0b1c25d0fd2597e86780334</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/kodokan/0.0.43/">0.0.43</a>, newer than the documented version (0.0.42).
+Latest release: <a href="https://pypi.org/project/kodokan/0.0.43/">0.0.43</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/kodokan && cd kodokan
-git checkout 0ba97f8ce6b77f3a1dff056a32b9ea5d45d812cc
+git checkout 2cb31773f726c85dd0b1c25d0fd2597e86780334
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
