@@ -352,6 +352,10 @@ def loo_pooled_predict(
     for g in np.unique(folds):
         test = folds == g
         tr = ~test
+        if not tr.any():
+            raise ValueError(
+                f"holding out group {g!r} leaves nothing to train on: give at least two groups"
+            )
         n_folds += 1
         Xtr, ytr = X[tr], y[tr]
         if aug is not None:
@@ -407,10 +411,30 @@ def _resample(n: int, rng, groups=None) -> np.ndarray:
     return np.concatenate([members[g] for g in drawn])
 
 
-def _top1_balanced(yt: np.ndarray, yp: np.ndarray, classes) -> tuple[float, float]:
-    """Top-1 and balanced accuracy (mean recall over the classes present in ``yt``)."""
-    recs = [(yp[yt == c] == c).mean() for c in classes if np.any(yt == c)]
-    return float((yt == yp).mean()), (float(np.mean(recs)) if recs else np.nan)
+def _top1_balanced(
+    yt: np.ndarray, yp: np.ndarray, classes, *, class_counts=None
+) -> tuple[float, float]:
+    """Top-1 and balanced accuracy (mean recall over the classes present in ``yt``).
+
+    With ``class_counts`` (each class's number of items in the original sample) the
+    recalls are weighted by how many times over each class was drawn
+    (``count in yt / original count``): in a cluster bootstrap a class whose clips were
+    drawn twice then counts twice, as it would in a sample of that size, instead of once,
+    which made the balanced interval too narrow.
+    """
+    present = [c for c in classes if np.any(yt == c)]
+    recs = np.array([(yp[yt == c] == c).mean() for c in present])
+    if not len(recs):
+        return float((yt == yp).mean()), np.nan
+    if class_counts is None:
+        return float((yt == yp).mean()), float(recs.mean())
+    w = np.array([np.sum(yt == c) / class_counts[c] for c in present])
+    return float((yt == yp).mean()), float(np.sum(w * recs) / np.sum(w))
+
+
+def _class_counts(y: np.ndarray) -> dict:
+    vals, cnts = np.unique(y, return_counts=True)
+    return dict(zip(vals.tolist(), cnts.tolist()))
 
 
 def _percentile_ci(v, alpha: float = 0.05) -> list[float]:
@@ -430,10 +454,11 @@ def _bootstrap_ci(
     """Percentile bootstrap CIs for (top-1, balanced) accuracy (cluster-wise with ``groups``)."""
     rng = np.random.RandomState(seed)
     n = len(y_true)
+    counts = _class_counts(y_true) if groups is not None else None
     t1, bal = np.empty(n_boot), np.empty(n_boot)
     for b in range(n_boot):
         idx = _resample(n, rng, groups)
-        t1[b], bal[b] = _top1_balanced(y_true[idx], yp[idx], classes)
+        t1[b], bal[b] = _top1_balanced(y_true[idx], yp[idx], classes, class_counts=counts)
     return _percentile_ci(t1, alpha), _percentile_ci(bal, alpha)
 
 
@@ -448,8 +473,9 @@ def classification_metrics(
 
     Pass ``groups`` (the source clip of each item) to resample whole clips instead of
     single demos: demos cut from one clip are not independent, so the per-demo
-    bootstrap is too narrow. In a resample a class drawn twice counts once in the
-    balanced mean.
+    bootstrap is too narrow. In a resample a class drawn twice counts twice in the
+    balanced mean (see :func:`_top1_balanced`). With ``groups`` the intervals hold the
+    trained models fixed: they reflect which clips were scored, not training variability.
     """
     y_true = np.asarray(y_true)
     if len(y_true) == 0:  # empty dataset -> clean n=0 report (no crash / warnings)
@@ -534,11 +560,12 @@ def paired_difference(
     }
     if n_boot > 0:
         rng = np.random.RandomState(seed)
+        counts = _class_counts(y_true) if groups is not None else None
         diffs = np.empty((n_boot, 2))
         for k in range(n_boot):
             idx = _resample(len(y_true), rng, groups)
-            ra = _top1_balanced(y_true[idx], pa[idx], classes)
-            rb = _top1_balanced(y_true[idx], pb[idx], classes)
+            ra = _top1_balanced(y_true[idx], pa[idx], classes, class_counts=counts)
+            rb = _top1_balanced(y_true[idx], pb[idx], classes, class_counts=counts)
             diffs[k] = (ra[0] - rb[0], ra[1] - rb[1])
         for i, m in enumerate(("top1", "balanced")):
             out[m]["ci95"] = _percentile_ci(diffs[:, i])

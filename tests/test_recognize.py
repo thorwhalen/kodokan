@@ -456,4 +456,28 @@ def test_time_warp_keeps_length_and_ends():
         w = time_warp_feature(f, gamma=gamma, trim=trim)
         assert w.shape == f.shape
         assert np.all(np.diff(w[:, 0]) >= 0)  # time stays monotone
+        # the ends are the trimmed ends: f[i] = i + 1, so a trim of t starts at 1 + t*19
+        assert np.isclose(w[0, 0], 1 + trim[0] * 19)
+        assert np.isclose(w[-1, 0], 1 + (1 - trim[1]) * 19)
     assert time_warp_feature(f[:1]).shape == (1, 3)
+
+
+def test_cluster_bootstrap_balanced_counts_a_class_drawn_twice():
+    """One clip per class, equal clip sizes: top-1 and balanced must then agree in every
+    resample, so their intervals are the same (they were ~25% apart before)."""
+    from kodokan.recognize import classification_metrics
+
+    rng = np.random.RandomState(0)
+    y = np.repeat(np.arange(40), 5)
+    pred = np.where(rng.rand(len(y)) < 0.3, y, -1)
+    m = classification_metrics(y, pred, n_boot=300, groups=y)
+    assert m["top1"] == m["balanced"]
+    assert np.allclose(m["top1_ci"], m["balanced_ci"])
+
+
+def test_loo_refuses_a_single_group():
+    from kodokan.recognize import loo_pooled_predict
+
+    X, y = np.random.RandomState(0).randn(6, 3), np.array([0, 0, 1, 1, 2, 2])
+    with pytest.raises(ValueError, match="nothing to train on"):
+        loo_pooled_predict(X, y, method="knn", groups=np.zeros(6))

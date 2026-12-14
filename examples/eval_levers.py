@@ -162,7 +162,7 @@ def protocol_sets(demos: list[Demo], protocols) -> Iterator[tuple[str, list[Demo
         yield "cross", kept, np.array([d.technique for d in kept]), True
 
 
-def predict(arm: Arm, demos: list[Demo], y: np.ndarray, groups, hold_out_clips: bool):
+def predict(arm: Arm, demos: list[Demo], y: np.ndarray, groups, hold_out_clips: bool, *, k: int = 3):
     combine = ROLE_ARMS[arm.representation]
     X = np.stack([combine(*d.pooled) for d in demos])
     copies = []
@@ -178,6 +178,7 @@ def predict(arm: Arm, demos: list[Demo], y: np.ndarray, groups, hold_out_clips: 
         groups=groups if hold_out_clips else None,
         X_aug=X_aug,
         lda_shrinkage=arm.shrinkage,
+        k=k,
     )
 
 
@@ -203,8 +204,6 @@ def markdown(rows: list[dict]) -> str:
 
 
 def main():
-    # a cross-source fold can leave one demo of a technique: sklearn says so per fold
-    warnings.filterwarnings("ignore", category=UserWarning, module="sklearn")
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--protocols", nargs="+", default=["within", "cross"], choices=["within", "cross"])
     ap.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
@@ -222,7 +221,15 @@ def main():
         for arm_name in arms:
             arm = ARMS[arm_name]
             t0 = time.time()
-            pred = predict(arm, kept, y, groups, hold_out)
+            with warnings.catch_warnings(record=True) as caught:
+                # counted into the row, not printed per fold: a collinear (degenerate)
+                # LDA fit shows up there instead of being silenced
+                warnings.simplefilter("always")
+                pred = predict(arm, kept, y, groups, hold_out, k=args.k)
+            warned = {}
+            for w in caught:
+                key = str(w.message).split(".")[0][:60]
+                warned[key] = warned.get(key, 0) + 1
             base_pred = pred if base_pred is None else base_pred
             m = classification_metrics(y, pred, n_boot=args.n_boot, groups=groups)
             row = {
@@ -232,6 +239,8 @@ def main():
                 "n_demos": m["n"],
                 "n_classes": m["n_classes"],
                 "n_clips": int(len(set(groups))),
+                "k": args.k,
+                "warnings": warned,
                 "dropped_for_frames": dropped,
                 "top1": m["top1"],
                 "top1_ci95": m.get("top1_ci"),
