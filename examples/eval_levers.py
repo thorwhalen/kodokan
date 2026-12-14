@@ -34,7 +34,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from kodokan import store
-from kodokan.acquire import SOURCES, canonical_technique_key, source_clips_dir
+from kodokan.acquire import canonical_technique_key, source_of
 from kodokan.config import EVAL_MIN_TWO_PERSON_FRAC as MIN_2P
 from kodokan.recognize import (
     ROLE_ARMS,
@@ -42,6 +42,7 @@ from kodokan.recognize import (
     classification_metrics,
     loo_pooled_predict,
     mirror_feature,
+    no_signal_level,
     time_warp_feature,
     TIME_WARPS,
     paired_difference,
@@ -92,15 +93,6 @@ class Demo:
     pooled_warps: tuple = ()  # one (tori, uke) pair per TIME_WARPS entry
 
 
-def _source_of(vid: str, rec: dict) -> str:
-    if rec.get("source"):
-        return rec["source"]
-    for src in SOURCES:
-        if any(source_clips_dir(src).glob(f"*({vid}).mp4")):
-            return src
-    return "unknown"
-
-
 def load_demos() -> tuple[list[Demo], int]:
     """Every two-person demo whose two people both have enough usable frames, and
     how many were dropped for lack of frames."""
@@ -129,7 +121,7 @@ def load_demos() -> tuple[list[Demo], int]:
             if min(map(len, pair)) < MIN_FRAMES:
                 dropped += 1
                 continue
-            source = source or _source_of(vid, rec)
+            source = source or source_of(vid, rec)
             demos.append(
                 Demo(
                     vid,
@@ -180,26 +172,6 @@ def predict(arm: Arm, demos: list[Demo], y: np.ndarray, groups, hold_out_clips: 
         lda_shrinkage=arm.shrinkage,
         k=k,
     )
-
-
-def no_signal_level(y: np.ndarray, groups=None) -> float:
-    """Expected top-1 of a guesser that ignores the features and draws a label with the
-    training fold's class frequencies, under the same hold-out as the evaluation.
-
-    Holding out a clip removes that clip's demos, leaving its technique one training clip
-    against two for the others, so across sources this sits below ``1 / n_classes``: it,
-    not the uniform guess, is the chance level.
-
-    >>> round(float(no_signal_level(np.array([0, 0, 1, 1]), np.array([0, 1, 2, 3]))), 3)
-    0.333
-    """
-    folds = np.arange(len(y)) if groups is None else np.asarray(groups)
-    hits = 0.0
-    for g in np.unique(folds):
-        test = folds == g
-        ytr = y[~test]
-        hits += sum(np.mean(ytr == t) for t in y[test])
-    return float(hits / len(y))
 
 
 def _fmt(m: dict, key: str) -> str:

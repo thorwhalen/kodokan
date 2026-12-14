@@ -495,13 +495,8 @@ def test_cluster_bootstrap_balanced_with_two_unequal_clips_per_class():
 
 
 def test_no_signal_level_under_clip_hold_out():
-    import importlib.util
-    import pathlib
+    from kodokan import recognize as ev  # moved from examples/eval_levers.py (#51)
 
-    path = pathlib.Path(__file__).parents[1] / "examples" / "eval_levers.py"
-    spec = importlib.util.spec_from_file_location("eval_levers", path)
-    ev = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(ev)
     # leave-one-demo-out, two classes of two demos: each held-out demo's class is 1/3 of training
     assert np.isclose(ev.no_signal_level(np.array([0, 0, 1, 1])), 1 / 3)
     # three classes, two clips of one demo each, clips held out: 1/5, below 1/3
@@ -518,3 +513,44 @@ def test_loo_refuses_a_single_group():
     X, y = np.random.RandomState(0).randn(6, 3), np.array([0, 0, 1, 1, 2, 2])
     with pytest.raises(ValueError, match="nothing to train on"):
         loo_pooled_predict(X, y, method="knn", groups=np.zeros(6))
+
+
+def test_held_out_learnable_drops_classes_seen_in_one_group():
+    from kodokan.recognize import held_out_learnable
+
+    y = ["a", "a", "a", "b", "b", "c"]
+    g = [0, 1, 1, 2, 2, 3]  # a: two clips; b: one clip of two demos; c: one clip
+    assert held_out_learnable(y, g).tolist() == [True, True, True, False, False, False]
+    assert held_out_learnable([], []).tolist() == []
+
+
+def test_class_mean_similarity_is_the_pose_proxy_shape():
+    from kodokan.recognize import class_mean_similarity
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(12, 3))
+    y = np.array(list("abcd") * 3)
+    sim = class_mean_similarity(X, y)
+    assert set(sim) == set("abcd")
+    assert all(set(row) == set("abcd") - {a} for a, row in sim.items())
+    assert all(sim[a][b] == sim[b][a] for a in sim for b in sim[a])
+    assert min(v for row in sim.values() for v in row.values()) == 0.0
+
+
+def test_source_of_prefers_the_record_and_falls_back_to_unknown(tmp_path, monkeypatch):
+    from kodokan import acquire
+
+    monkeypatch.setattr(acquire, "SOURCES", {})
+    assert acquire.source_of("abc", {"source": "efficient_judo"}) == "efficient_judo"
+    assert acquire.source_of("abc", {}) == "unknown"
+
+
+def test_source_of_finds_the_clips_folder_without_creating_any(tmp_path, monkeypatch):
+    from kodokan import acquire
+
+    monkeypatch.setenv("KODOKAN_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(acquire, "SOURCES", {"efficient_judo": None, "other": None})
+    (tmp_path / "clips_efficient_judo").mkdir()
+    (tmp_path / "clips_efficient_judo" / "Uchi mata (abc).mp4").touch()
+    assert acquire.source_of("abc", {}) == "efficient_judo"
+    assert not (tmp_path / "clips_other").exists()

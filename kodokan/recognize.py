@@ -400,6 +400,26 @@ def loo_pooled_predict(
     return preds
 
 
+def no_signal_level(y: np.ndarray, groups=None) -> float:
+    """Expected top-1 of a guesser that ignores the features and draws a label with the
+    training fold's class frequencies, under the same hold-out as the evaluation.
+
+    Holding out a clip removes that clip's demos, leaving its technique one training clip
+    against two for the others, so across sources this sits below ``1 / n_classes``: it,
+    not the uniform guess, is the chance level.
+
+    >>> round(float(no_signal_level(np.array([0, 0, 1, 1]), np.array([0, 1, 2, 3]))), 3)
+    0.333
+    """
+    folds = np.arange(len(y)) if groups is None else np.asarray(groups)
+    hits = 0.0
+    for g in np.unique(folds):
+        test = folds == g
+        ytr = y[~test]
+        hits += sum(np.mean(ytr == t) for t in y[test])
+    return float(hits / len(y))
+
+
 def _resample(n: int, rng, groups=None) -> np.ndarray:
     """One bootstrap draw of item indices (with repeats).
 
@@ -763,6 +783,51 @@ def confusion_pairs(y_true, y_pred, *, top: int | None = None) -> list[dict]:
         for (t, p), c in sorted(tally.items(), key=lambda kv: -kv[1])
     ]
     return pairs[:top] if top is not None else pairs
+
+
+def held_out_learnable(y, groups) -> np.ndarray:
+    """Boolean mask of the samples whose class is in at least two groups.
+
+    Under leave-one-group-out, a class seen in one group only has no training sample
+    when that group is held out, so its samples are always misclassified: their
+    "confusions" are forced, not learned, and would read as similarity to whatever the
+    model guessed. Keep only the samples a held-out fold can still get right.
+
+    >>> held_out_learnable(["a", "a", "b", "b"], [0, 1, 2, 2]).tolist()
+    [True, True, False, False]
+    """
+    y, groups = np.asarray(y), np.asarray(groups)
+    seen: dict = {}
+    for label, g in zip(y.tolist(), groups.tolist()):
+        seen.setdefault(label, set()).add(g)
+    return np.array([len(seen[label]) >= 2 for label in y.tolist()], dtype=bool)
+
+
+def class_mean_similarity(X, y, *, decimals: int = 3) -> dict:
+    """``target -> {other: weight}`` (0..1) from the distance between class-mean descriptors.
+
+    Each class is the mean of its rows of ``X``; the means are z-scored per dimension and
+    a pair's similarity is ``1 - distance / max distance``. The recognizer-free pose
+    proxy (``flashcards.build_confusability`` is this over the catalog), as a pure
+    function of ``(X, y)`` so a permutation null can rebuild it under shuffled labels.
+
+    >>> X = [[0.0, 0.0], [0.0, 0.2], [1.0, 1.0], [5.0, 5.0]]
+    >>> sim = class_mean_similarity(X, ["a", "a", "b", "c"])
+    >>> sim["a"]["b"] > sim["a"]["c"], sim["a"]["c"]
+    (True, 0.0)
+    """
+    X, y = np.asarray(X, dtype=float), np.asarray(y)
+    keys = list(dict.fromkeys(y.tolist()))
+    if len(keys) < 2:
+        return {}
+    M = np.stack([X[y == k].mean(axis=0) for k in keys])
+    M = (M - M.mean(0)) / (M.std(0) + 1e-9)
+    D = np.linalg.norm(M[:, None, :] - M[None, :, :], axis=-1)
+    S = 1.0 - D / (D.max() + 1e-9)
+    return {
+        a: {b: float(round(S[i, j], decimals)) for j, b in enumerate(keys) if j != i}
+        for i, a in enumerate(keys)
+    }
 
 
 def similarity_from_confusion(y_true, y_pred, *, symmetric: bool = True) -> dict:

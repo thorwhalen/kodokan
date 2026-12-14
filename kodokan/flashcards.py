@@ -250,7 +250,7 @@ def build_catalog(
     (default: :func:`kodokan.store.segments_store`).
     """
     from kodokan import store
-    from kodokan.acquire import canonical_technique_key
+    from kodokan.acquire import canonical_technique_key, source_of
     from kodokan.config import EVAL_MIN_TWO_PERSON_FRAC
 
     if min_two_person_frac is None:
@@ -280,7 +280,7 @@ def build_catalog(
         entry["clips"].append(
             {
                 "video_id": vid,
-                "source": rec.get("source", "unknown"),
+                "source": source_of(vid, rec),
                 "source_url": rec.get("source_url"),
                 "demos": [
                     {"start_s": d["start_s"], "end_s": d["end_s"]}
@@ -343,26 +343,68 @@ def build_model_confusability(
     feature: str = "tori_angles_pos",
     method: str = "lda_knn",
     cross_source: bool = True,
+    lda_shrinkage: float | str | None = "auto",
+    mirror: bool = True,
 ) -> dict:
     """Technique×technique confusability from the recognizer's own leave-one-out confusions.
 
     Same shape as :func:`build_confusability`. Predictions are leave-one-clip-out
-    (``cross_source``) or leave-one-sample-out. Techniques the model never confuses get
-    no row entries; ``learning.merge_similarity`` / the strategies fall back as usual.
+    (``cross_source``) or leave-one-sample-out. The classifier defaults are those of the
+    best cross-source arm of #7 (shrinkage LDA, ``lda_shrinkage="auto"``, trained with
+    mirrored copies, ``mirror``); the features here are the catalog's single-person
+    ``feature``, not #7's two-person windows. On this harness its top-1 is barely above
+    chance (2.7 % against a no-signal level of 0.7 %; the unregularised arm is consistent
+    with chance); see ``examples/eval_confusability.py``.
+    With ``cross_source``, as in #7, only techniques shown by at least two sources are
+    kept (:func:`~kodokan.recognize.held_out_learnable` over sources): a technique from
+    one clip or one source has no independent training sample when its clip is held
+    out, so its confusions are forced, not learned. Techniques the model never confuses,
+    or that were dropped, get no row entries: the quiz's distractor picker then falls
+    back to random distractors for them (``learning.merge_similarity`` with the pose
+    proxy fills them instead).
+    """
+    import numpy as np
+
+    from kodokan.recognize import (
+        held_out_learnable,
+        loo_pooled_predict,
+        similarity_from_confusion,
+    )
+
+    d = catalog_descriptors(catalog, feature=feature)
+    y, groups = d["y"], d["groups"]
+    keep = held_out_learnable(y, d["sources"]) if cross_source else np.ones(len(y), bool)
+    if len(set(y[keep].tolist())) < 2:
+        return {}
+    preds = loo_pooled_predict(
+        d["X"][keep],
+        y[keep],
+        method=method,
+        groups=groups[keep] if cross_source else None,
+        X_aug=d["X_mirror"][keep] if mirror else None,
+        lda_shrinkage=lda_shrinkage if method == "lda_knn" else None,
+    )
+    return similarity_from_confusion(y[keep], preds)
+
+
+def catalog_descriptors(
+    catalog: dict | None = None, *, feature: str = "tori_angles_pos"
+) -> dict:
+    """Every usable demo of the catalog as pooled descriptors, for the recognizer.
+
+    Returns ``{"X", "X_mirror", "y", "groups", "sources"}``: ``X`` and ``X_mirror``
+    ``(n, d)`` (the demo and its horizontal mirror), ``y`` the technique keys, ``groups``
+    the clip (``video_id``) and ``sources`` the clip's source of each demo. A demo with fewer than 4 usable frames is skipped;
+    with none, ``X`` and ``X_mirror`` are ``(0, 0)``.
     """
     import numpy as np
 
     from kodokan import store
-    from kodokan.recognize import (
-        demo_feature,
-        loo_pooled_predict,
-        pooled_descriptor,
-        similarity_from_confusion,
-    )
+    from kodokan.recognize import demo_feature, mirror_feature, pooled_descriptor
 
     catalog = catalog or build_catalog()
     ps = store.pose_store()
-    X, y, groups = [], [], []
+    X, X_mirror, y, groups, sources = [], [], [], [], []
     for key, entry in catalog.items():
         for clip in entry["clips"]:
             if clip["video_id"] not in ps:
@@ -372,15 +414,18 @@ def build_model_confusability(
                 f = demo_feature(seq, d["start_s"], d["end_s"], mode=feature)
                 if len(f) >= 4:
                     X.append(pooled_descriptor(f))
+                    X_mirror.append(pooled_descriptor(mirror_feature(f, mode=feature)))
                     y.append(key)
                     groups.append(clip["video_id"])
-    if len(set(y)) < 2:
-        return {}
-    y = np.array(y)
-    preds = loo_pooled_predict(
-        np.stack(X), y, method=method, groups=groups if cross_source else None
-    )
-    return similarity_from_confusion(y, preds)
+                    sources.append(clip.get("source", "unknown"))
+    stack = lambda rows: np.stack(rows) if rows else np.zeros((0, 0))  # noqa: E731
+    return {
+        "X": stack(X),
+        "X_mirror": stack(X_mirror),
+        "y": np.array(y),
+        "groups": np.array(groups),
+        "sources": np.array(sources),
+    }
 
 
 def build_confusability(
@@ -393,16 +438,14 @@ def build_confusability(
     confusion matrix once cross-source recognition works.
     """
     import numpy as np
-    from scipy.spatial.distance import cdist
 
     from kodokan import store
-    from kodokan.recognize import demo_feature, pooled_descriptor
+    from kodokan.recognize import class_mean_similarity, demo_feature, pooled_descriptor
 
     catalog = catalog or build_catalog()
     ps = store.pose_store()
-    vecs = {}
+    X, y = [], []
     for key, entry in catalog.items():
-        descs = []
         for clip in entry["clips"]:
             if clip["video_id"] not in ps:
                 continue
@@ -410,17 +453,8 @@ def build_confusability(
             for d in clip["demos"]:
                 f = demo_feature(seq, d["start_s"], d["end_s"], mode=feature)
                 if len(f) >= 4:
-                    descs.append(pooled_descriptor(f))
-        if descs:
-            vecs[key] = np.mean(np.stack(descs), axis=0)
-    keys = list(vecs)
-    if len(keys) < 2:
+                    X.append(pooled_descriptor(f))
+                    y.append(key)
+    if len(set(y)) < 2:
         return {}
-    M = np.stack([vecs[k] for k in keys])
-    M = (M - M.mean(0)) / (M.std(0) + 1e-9)
-    D = cdist(M, M)
-    S = 1.0 - D / (D.max() + 1e-9)
-    return {
-        keys[i]: {keys[j]: float(round(S[i, j], 3)) for j in range(len(keys)) if j != i}
-        for i in range(len(keys))
-    }
+    return class_mean_similarity(np.stack(X), y)

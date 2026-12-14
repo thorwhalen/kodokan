@@ -45,12 +45,24 @@ def canonical_technique_key(title: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s)
 
 
-def source_clips_dir(source: str) -> Path:
+def source_of(video_id: str, record: dict | None = None) -> str:
+    """The source a downloaded clip came from: its record's ``source`` if set, else the
+    source whose clips folder holds ``*(<video_id>).mp4``, else ``"unknown"``."""
+    if record and record.get("source"):
+        return record["source"]
+    for source in SOURCES:
+        if any(source_clips_dir(source, create=False).glob(f"*({video_id}).mp4")):
+            return source
+    return "unknown"
+
+
+def source_clips_dir(source: str, *, create: bool = True) -> Path:
     """Per-source clips directory (Kodokan keeps the legacy flat ``clips/`` dir)."""
     if source == "kodokan_ijf":
         return clips_dir()
     d = data_dir() / f"clips_{source}"
-    d.mkdir(parents=True, exist_ok=True)
+    if create:
+        d.mkdir(parents=True, exist_ok=True)
     return d
 
 
