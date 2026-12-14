@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b345ff55"></script>
+    <script src="../../_static/documentation_options.js?v=78cc6f98"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.43" />
+  <meta name="docsearch:version" content="0.0.44" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1060,6 +1060,74 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">LinearDiscriminantAnalysis</span><span class="p">(</span><span class="n">solver</span><span class="o">=</span><span class="s2">"eigen"</span><span class="p">,</span> <span class="n">shrinkage</span><span class="o">=</span><span class="n">shrinkage</span><span class="p">)</span>
 
 
+<div class="viewcode-block" id="permute_clip_labels">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.permute_clip_labels">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">permute_clip_labels</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">strata</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``y`` with whole clips' labels permuted, for a permutation null.</span>
+
+<span class="sd">    Every sample of a group (clip) keeps one label, and the clips' labels are shuffled</span>
+<span class="sd">    among the clips of the same stratum (e.g. the source), so each label keeps its</span>
+<span class="sd">    number of clips per stratum. Assumes one label per group.</span>
+
+<span class="sd">    &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">    &gt;&gt;&gt; y = np.array(["a", "a", "b", "c"]); g = np.array([0, 0, 1, 2])</span>
+<span class="sd">    &gt;&gt;&gt; out = permute_clip_labels(y, g, rng)</span>
+<span class="sd">    &gt;&gt;&gt; bool(out[0] == out[1]), sorted(set(out.tolist())) == ["a", "b", "c"]</span>
+<span class="sd">    (True, True)</span>
+<span class="sd">    """</span>
+    <span class="n">y</span><span class="p">,</span> <span class="n">groups</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
+    <span class="n">strata</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span> <span class="k">if</span> <span class="n">strata</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">strata</span><span class="p">)</span>
+    <span class="n">clips</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="p">{</span><span class="n">g</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">groups</span> <span class="o">==</span> <span class="n">g</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">clips</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">clips</span><span class="p">:</span>
+        <span class="n">in_clip</span> <span class="o">=</span> <span class="n">groups</span> <span class="o">==</span> <span class="n">g</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">in_clip</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">strata</span><span class="p">[</span><span class="n">in_clip</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"clip </span><span class="si">{</span><span class="n">g</span><span class="si">!r}</span><span class="s2"> has more than one label or stratum"</span><span class="p">)</span>
+    <span class="n">new</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">stratum</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">strata</span><span class="p">[</span><span class="n">first</span><span class="p">[</span><span class="n">g</span><span class="p">]]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">clips</span><span class="p">):</span>
+        <span class="n">members</span> <span class="o">=</span> <span class="p">[</span><span class="n">g</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">clips</span> <span class="k">if</span> <span class="n">strata</span><span class="p">[</span><span class="n">first</span><span class="p">[</span><span class="n">g</span><span class="p">]]</span> <span class="o">==</span> <span class="n">stratum</span><span class="p">]</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">members</span><span class="p">,</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">([</span><span class="n">y</span><span class="p">[</span><span class="n">first</span><span class="p">[</span><span class="n">g</span><span class="p">]]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">members</span><span class="p">])))</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">new</span><span class="p">[</span><span class="n">g</span><span class="p">]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">tolist</span><span class="p">()],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">y</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="knn_vote">
+<a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.knn_vote">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">knn_vote</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The label voted by the ``k`` nearest neighbours, one vote per source sample.</span>
+
+<span class="sd">    ``sources[i]`` names the sample row ``i`` was made from (an augmented copy shares its</span>
+<span class="sd">    original's): only each source's nearest row votes, so copies do not stack votes or</span>
+<span class="sd">    shrink the effective ``k``. A tie goes to the tied label whose voter is nearest</span>
+<span class="sd">    (not to the label that sorts first).</span>
+
+<span class="sd">    &gt;&gt;&gt; d, y = [0.1, 0.2, 0.3, 0.4], ["b", "a", "a", "b"]</span>
+<span class="sd">    &gt;&gt;&gt; knn_vote(d, y, k=2)  # one vote each: the nearest wins the tie</span>
+<span class="sd">    'b'</span>
+<span class="sd">    &gt;&gt;&gt; knn_vote(d, y, k=3, sources=[0, 0, 1, 2])  # rows 0 and 1 are one source</span>
+<span class="sd">    'b'</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">k</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"k should be at least 1, got </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">distances</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">distances</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">labels</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"knn_vote needs at least one labelled neighbour"</span><span class="p">)</span>
+    <span class="n">sources</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">))</span> <span class="k">if</span> <span class="n">sources</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sources</span><span class="p">)</span>
+    <span class="n">votes</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># label -&gt; [count, rank of its nearest voter]</span>
+    <span class="n">seen</span><span class="p">:</span> <span class="nb">set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">rank</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">sources</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">sources</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+        <span class="n">count_rank</span> <span class="o">=</span> <span class="n">votes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">rank</span><span class="p">])</span>
+        <span class="n">count_rank</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">seen</span><span class="p">)</span> <span class="o">==</span> <span class="n">k</span><span class="p">:</span>
+            <span class="k">break</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">votes</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">lab</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">votes</span><span class="p">[</span><span class="n">lab</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">votes</span><span class="p">[</span><span class="n">lab</span><span class="p">][</span><span class="mi">1</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">label</span></div>
+
+
+
 <div class="viewcode-block" id="loo_pooled_predict">
 <a class="viewcode-back" href="../../_autosummary/kodokan.recognize.html#kodokan.recognize.loo_pooled_predict">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">loo_pooled_predict</span><span class="p">(</span>
@@ -1087,6 +1155,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    ``lda_shrinkage`` (``lda_knn`` only): ``None`` for the unregularised LDA, or a</span>
 <span class="sd">    float / ``"auto"`` for a shrinkage LDA (:func:`_make_lda`). A fold whose LDA fails</span>
 <span class="sd">    (a singular fit) falls back to standardised kNN, and a warning counts such folds.</span>
+
+<span class="sd">    The kNN step (:func:`knn_vote`) takes the ``k`` nearest *source* samples: an</span>
+<span class="sd">    augmented copy and its original are one voter, so augmentation does not change the</span>
+<span class="sd">    effective ``k``. A tied vote goes to the tied label with the nearest neighbour.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"centroid"</span><span class="p">,</span> <span class="s2">"knn"</span><span class="p">,</span> <span class="s2">"lda_knn"</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown method </span><span class="si">{</span><span class="n">method</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
@@ -1110,9 +1182,11 @@ window.runMermaid = runMermaid;</script>
             <span class="p">)</span>
         <span class="n">n_folds</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="n">Xtr</span><span class="p">,</span> <span class="n">ytr</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">tr</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">tr</span><span class="p">]</span>
+        <span class="n">src</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">tr</span><span class="p">)</span>  <span class="c1"># the source sample of each training row</span>
         <span class="k">if</span> <span class="n">aug</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">Xtr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">Xtr</span><span class="p">,</span> <span class="o">*</span><span class="n">aug</span><span class="p">[:,</span> <span class="n">tr</span><span class="p">]])</span>
             <span class="n">ytr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">ytr</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">aug</span><span class="p">)))</span>
+            <span class="n">src</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="mi">1</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">aug</span><span class="p">))</span>
         <span class="n">mu</span><span class="p">,</span> <span class="n">sd</span> <span class="o">=</span> <span class="n">Xtr</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">Xtr</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1e-9</span>  <span class="c1"># fit on train fold only</span>
         <span class="n">Xtr</span><span class="p">,</span> <span class="n">Xte</span> <span class="o">=</span> <span class="p">(</span><span class="n">Xtr</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">sd</span><span class="p">,</span> <span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">sd</span>
         <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"centroid"</span><span class="p">:</span>
@@ -1131,11 +1205,10 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">Xtr</span><span class="p">,</span> <span class="n">Xte</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Xtr</span><span class="p">,</span> <span class="n">ytr</span><span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">Xtr</span><span class="p">),</span> <span class="n">m</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">Xte</span><span class="p">)</span>
                 <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
                     <span class="n">fallbacks</span> <span class="o">+=</span> <span class="mi">1</span>  <span class="c1"># singular fold: standardised kNN instead</span>
-            <span class="n">pred</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="k">for</span> <span class="n">xi</span> <span class="ow">in</span> <span class="n">Xte</span><span class="p">:</span>
-                <span class="n">nn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Xtr</span> <span class="o">-</span> <span class="n">xi</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))[:</span><span class="n">k</span><span class="p">]</span>
-                <span class="n">vals</span><span class="p">,</span> <span class="n">cnts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">ytr</span><span class="p">[</span><span class="n">nn</span><span class="p">],</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-                <span class="n">pred</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vals</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">cnts</span><span class="p">))])</span>
+            <span class="n">pred</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">knn_vote</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Xtr</span> <span class="o">-</span> <span class="n">xi</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">ytr</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="n">src</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">xi</span> <span class="ow">in</span> <span class="n">Xte</span>
+            <span class="p">]</span>
         <span class="n">preds</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">=</span> <span class="n">pred</span>
     <span class="k">if</span> <span class="n">fallbacks</span><span class="p">:</span>
         <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>

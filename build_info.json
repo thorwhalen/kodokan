@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-14T14:09:52Z",
+  "built_at": "2026-12-14T20:47:16Z",
   "package": {
     "name": "kodokan",
-    "version": "0.0.43",
+    "version": "0.0.44",
     "display_name": "kodokan",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "2cb31773f726c85dd0b1c25d0fd2597e86780334",
-    "short_commit": "2cb3177",
+    "commit": "1df4199e200b9494dfde6a2a7b72421832bc5c4b",
+    "short_commit": "1df4199",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/kodokan",
-    "commit_url": "https://github.com/thorwhalen/kodokan/commit/2cb31773f726c85dd0b1c25d0fd2597e86780334",
+    "commit_url": "https://github.com/thorwhalen/kodokan/commit/1df4199e200b9494dfde6a2a7b72421832bc5c4b",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/kodokan",
-    "sha": "2cb31773f726c85dd0b1c25d0fd2597e86780334",
+    "sha": "1df4199e200b9494dfde6a2a7b72421832bc5c4b",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "49305092405",
-    "run_url": "https://github.com/thorwhalen/kodokan/actions/runs/49305092405",
+    "run_id": "49388689490",
+    "run_url": "https://github.com/thorwhalen/kodokan/actions/runs/49388689490",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 17,
-    "objects_documented": 228
+    "objects_documented": 230
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.43",
+    "latest": "0.0.44",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/kodokan && cd kodokan\ngit checkout 2cb31773f726c85dd0b1c25d0fd2597e86780334\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/kodokan && cd kodokan\ngit checkout 1df4199e200b9494dfde6a2a7b72421832bc5c4b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

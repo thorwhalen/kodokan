@@ -42,7 +42,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One detected demonstration interval.
 
-### kodokan.segment.estimate_period(energy, fps, , smooth_sigma=4.0, min_period_s=1.5, max_period_s=10.0)
+### kodokan.segment.estimate_period(energy, fps, `*`, smooth_sigma=4.0, min_period_s=1.5, max_period_s=10.0)
 
 Soft rep-period/count cross-check via autocorrelation of the energy signal.
 
@@ -53,7 +53,7 @@ when reps vary a lot in speed), so treat the count as approximate.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.segment.find_segments(energy, frame_indices, fps, , smooth_sigma=4.0, low_quantile=0.25, high_quantile=0.5, min_duration_s=1.0, merge_gap_s=0.4)
+### kodokan.segment.find_segments(energy, frame_indices, fps, `*`, smooth_sigma=4.0, low_quantile=0.25, high_quantile=0.5, min_duration_s=1.0, merge_gap_s=0.4)
 
 Turn a 1-D motion-energy signal into demonstration intervals via hysteresis.
 
@@ -65,7 +65,7 @@ rest between reps (below `low_quantile`) does separate them.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Segment`](#kodokan.segment.Segment)]
 
-### kodokan.segment.optical_flow_energy(video_path, , frame_range=None, step=1, scale=0.4)
+### kodokan.segment.optical_flow_energy(video_path, `*`, frame_range=None, step=1, scale=0.4)
 
 Per-frame mean dense optical-flow magnitude (Farneback), pose-free.
 
@@ -74,7 +74,7 @@ Returns `(energy, frame_indices)`. Frames are downscaled by `scale` for speed.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, `ndarray`]
 
-### kodokan.segment.pose_motion_energy(pose_seq, , conf_thresh=0.2)
+### kodokan.segment.pose_motion_energy(pose_seq, `*`, conf_thresh=0.2)
 
 Per-frame confidence-weighted total keypoint speed, summed over all people.
 
@@ -84,7 +84,7 @@ Robust to missing people/keypoints (NaNs are ignored).
 * **Return type:**
   `ndarray`
 
-### kodokan.segment.segment_demonstrations(pose_seq, , video_path=None, use_optical_flow=False, min_two_person_frac=0.0, \*\*find_kwargs)
+### kodokan.segment.segment_demonstrations(pose_seq, `*`, video_path=None, use_optical_flow=False, min_two_person_frac=0.0, \*\*find_kwargs)
 
 Find demonstrations, annotate each with its two-person coverage, and gate.
 
@@ -95,7 +95,7 @@ Segments whose two-person coverage is below `min_two_person_frac` are dropped
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Segment`](#kodokan.segment.Segment)]
 
-### kodokan.segment.self_similarity_matrix(pose_seq, , person=None, max_frames=300)
+### kodokan.segment.self_similarity_matrix(pose_seq, `*`, person=None, max_frames=300)
 
 Frame×frame self-similarity on joint-angle features (for rep-structure viz).
 

@@ -121,7 +121,7 @@ The lower-cased parts of a romaji name: `"O-soto-gari"` -> `['o', 'soto', 'gari'
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### kodokan.vocab.part_stats(part_throws, , min_techniques=3)
+### kodokan.vocab.part_stats(part_throws, `*`, min_techniques=3)
 
 One row per part, most-shared first: `{part, n_techniques, offered}`.
 
@@ -143,7 +143,7 @@ The distinct part keys of a name, in order of appearance.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### kodokan.vocab.threshold_table(part_throws, , upto=6)
+### kodokan.vocab.threshold_table(part_throws, `*`, upto=6)
 
 `k -> number of parts shared by at least k techniques`, for choosing a threshold.
 
@@ -170,7 +170,7 @@ The distinct part keys of a name, in order of appearance.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### kodokan.vocab.word_throws(names, glossary, , homographs={'kata': frozenset({'katajujijime'})})
+### kodokan.vocab.word_throws(names, glossary, `*`, homographs={'kata': frozenset({'katajujijime'})})
 
 `part key -> sorted technique keys` whose name contains the part.
 

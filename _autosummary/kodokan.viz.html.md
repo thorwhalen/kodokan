@@ -27,7 +27,7 @@ are visually separable.
 
 BGR colors per person slot (green, magenta, cyan, yellow…).
 
-### kodokan.viz.log_to_rerun(pose_seq, , source_video=None, save=None, spawn=False, blank_canvas=True, frame_scale=0.5, conf_thresh=0.3, entity_prefix='')
+### kodokan.viz.log_to_rerun(pose_seq, `*`, source_video=None, save=None, spawn=False, blank_canvas=True, frame_scale=0.5, conf_thresh=0.3, entity_prefix='')
 
 Log frames + 2D skeletons to Rerun (overlay-on-video and skeleton-only views).
 
@@ -44,7 +44,7 @@ Log frames + 2D skeletons to Rerun (overlay-on-video and skeleton-only views).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### kodokan.viz.render_skeleton_video(pose_seq, , out_path, source_video=None, blank_canvas=False, conf_thresh=0.3, fps=None, person_colors=((0, 255, 0), (255, 0, 255), (255, 255, 0), (0, 165, 255)), background=(0, 0, 0), thickness=2, radius=4)
+### kodokan.viz.render_skeleton_video(pose_seq, `*`, out_path, source_video=None, blank_canvas=False, conf_thresh=0.3, fps=None, person_colors=((0, 255, 0), (255, 0, 255), (255, 255, 0), (0, 165, 255)), background=(0, 0, 0), thickness=2, radius=4)
 
 Render skeletons to an MP4.
 

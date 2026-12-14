@@ -67,7 +67,7 @@ group – if abstentions are the genuinely ambiguous demos, their can’t-tell r
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.tori_labels.build_label_manifest(, n=60, seed=0, abstain_share=0.4)
+### kodokan.tori_labels.build_label_manifest(`*`, n=60, seed=0, abstain_share=0.4)
 
 Sample the demos of the local pose/segment stores into a labelling manifest.
 
@@ -88,14 +88,14 @@ The most recent label per demo id (the owner may re-label).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### kodokan.tori_labels.manifest_entry(, throw, video_id, source, pose_seq, start_s, end_s, clip_file)
+### kodokan.tori_labels.manifest_entry(`*`, throw, video_id, source, pose_seq, start_s, end_s, clip_file)
 
 One labelling item for a demo, or `None` if it does not have two trackable people.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### kodokan.tori_labels.person_boxes(pose_seq, start_s, end_s, , slots, min_conf=0.1, pad=0.08, max_frames=120)
+### kodokan.tori_labels.person_boxes(pose_seq, start_s, end_s, `*`, slots, min_conf=0.1, pad=0.08, max_frames=120)
 
 Normalised boxes of the given person *slots* over a demo window.
 
@@ -106,7 +106,7 @@ Frames are thinned to at most *max_frames*; a slot with no usable joints in a fr
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.tori_labels.stratified_sample(entries, n=60, , abstain_share=0.4, seed=0)
+### kodokan.tori_labels.stratified_sample(entries, n=60, `*`, abstain_share=0.4, seed=0)
 
 Pick *n* entries spread over throws and sources, with a guaranteed abstain share.
 
@@ -118,7 +118,7 @@ no throw or source dominates.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### kodokan.tori_labels.wilson_interval(k, n, , z=1.96)
+### kodokan.tori_labels.wilson_interval(k, n, `*`, z=1.96)
 
 Wilson score interval for a proportion (95% by default).
 

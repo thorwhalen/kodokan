@@ -22,6 +22,7 @@ kodokan.recognize
       dtw_1nn_accuracy
       dtw_1nn_predict
       held_out_learnable
+      knn_vote
       loo_medoid_separability
       loo_pooled_predict
       mirror_feature
@@ -29,6 +30,7 @@ kodokan.recognize
       paired_bootstrap_separability
       paired_difference
       per_class_metrics
+      permute_clip_labels
       person_feature
       pool_centroid_accuracy
       pool_knn_accuracy

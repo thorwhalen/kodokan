@@ -57,7 +57,7 @@ Longest loop the web app shows, and the shortest demo it cuts a clip for (second
 
 Longest loop the web app shows, and the shortest demo it cuts a clip for (seconds).
 
-### kodokan.flashcards.build_catalog(, min_two_person_frac=None, min_demo_s=1.0, max_demos=None, segments=None)
+### kodokan.flashcards.build_catalog(`*`, min_two_person_frac=None, min_demo_s=1.0, max_demos=None, segments=None)
 
 Build `{technique_key: {"name", "clips":[...]}}` from the pose/segments stores.
 
@@ -69,7 +69,7 @@ demo that passes the quality gate — #37: the store has 6–8 reps per video an
 them are worth showing). `segments` is the `{video_id: record}` mapping to read
 (default: [`kodokan.store.segments_store()`](kodokan.store.html.md#kodokan.store.segments_store)).
 
-### kodokan.flashcards.build_confusability(catalog=None, , feature='tori_angles_pos')
+### kodokan.flashcards.build_confusability(catalog=None, `*`, feature='tori_angles_pos')
 
 Technique×technique similarity (0..1) from mean pooled pose descriptors.
 
@@ -80,7 +80,7 @@ confusion matrix once cross-source recognition works.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.flashcards.build_model_confusability(catalog=None, , feature='tori_angles_pos', method='lda_knn', cross_source=True, lda_shrinkage='auto', mirror=True)
+### kodokan.flashcards.build_model_confusability(catalog=None, `*`, feature='tori_angles_pos', method='lda_knn', cross_source=True, lda_shrinkage='auto', mirror=True)
 
 Technique×technique confusability from the recognizer’s own leave-one-out confusions.
 
@@ -102,7 +102,7 @@ proxy fills them instead).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.flashcards.catalog_descriptors(catalog=None, , feature='tori_angles_pos')
+### kodokan.flashcards.catalog_descriptors(catalog=None, `*`, feature='tori_angles_pos')
 
 Every usable demo of the catalog as pooled descriptors, for the recognizer.
 
@@ -125,7 +125,7 @@ changed segment simply gets a new name. Positional names (`{vid}_3.mp4`) could.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### kodokan.flashcards.confusable_distractors(target_key, keys, , n, similarity=None, rng=None)
+### kodokan.flashcards.confusable_distractors(target_key, keys, `*`, n, similarity=None, rng=None)
 
 Pick `n` distractor keys, preferring those most confusable with the target.
 
@@ -135,14 +135,14 @@ The choice is learny’s (`learny.distractors.pick_distractors()`): weighted by
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### kodokan.flashcards.log_response(problem, chosen_index, , user='default', store=None, similarity=None, timestamp=None)
+### kodokan.flashcards.log_response(problem, chosen_index, `*`, user='default', store=None, similarity=None, timestamp=None)
 
 Record a response (datetime + exact problem + choice + correctness + score).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.flashcards.make_problem(catalog, target_key, , mode='video_to_name', n_choices=4, similarity=None, rng=None, clip_for=None)
+### kodokan.flashcards.make_problem(catalog, target_key, `*`, mode='video_to_name', n_choices=4, similarity=None, rng=None, clip_for=None)
 
 Build a multiple-choice problem for `target_key` from a technique `catalog`.
 
@@ -153,7 +153,7 @@ Build a multiple-choice problem for `target_key` from a technique `catalog`.
 * **Return type:**
   [`Problem`](#kodokan.flashcards.Problem)
 
-### kodokan.flashcards.next_target(keys, history, , focus=None, rng=None)
+### kodokan.flashcards.next_target(keys, history, `*`, focus=None, rng=None)
 
 Pick the next technique to quiz: unseen and often-missed (within `focus`) first.
 
@@ -163,7 +163,7 @@ wrong -> high, mastered -> low. `history` is a list of response dicts.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### kodokan.flashcards.problem_from_keys(catalog, target_key, option_keys, , mode='video_to_name', clip_for=None, problem_id)
+### kodokan.flashcards.problem_from_keys(catalog, target_key, option_keys, `*`, mode='video_to_name', clip_for=None, problem_id)
 
 Assemble a [`Problem`](#kodokan.flashcards.Problem) from an already-chosen, ordered option set.
 
@@ -177,7 +177,7 @@ The seam between *choosing* (`make_problem`, or a `learning.Strategy`) and
 
 A dict-like JSON store of logged responses (per-user, timestamped).
 
-### kodokan.flashcards.score_response(correct_key, chosen_key, , similarity=None, max_partial=0.5)
+### kodokan.flashcards.score_response(correct_key, chosen_key, `*`, similarity=None, max_partial=0.5)
 
 Confusion-weighted credit in [0, 1].
 
@@ -188,7 +188,7 @@ throws is penalized less than confusing two obviously different throws).
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### kodokan.flashcards.webapp_clip_segments(demos, , max_reps=None, loop_max_s=7.0, loop_min_s=1.5)
+### kodokan.flashcards.webapp_clip_segments(demos, `*`, max_reps=None, loop_max_s=7.0, loop_min_s=1.5)
 
 The `(start_s, dur_s)` of each web-app clip cut from a source’s *demos*.
 

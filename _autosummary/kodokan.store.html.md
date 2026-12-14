@@ -34,7 +34,7 @@ Integrity report for a single `PoseSequence` (via its tidy table).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.store.check_tidy_integrity(df, , width=None, height=None, oob_margin_frac=0.05)
+### kodokan.store.check_tidy_integrity(df, `*`, width=None, height=None, oob_margin_frac=0.05)
 
 Row-level integrity checks on a tidy pose DataFrame.
 
@@ -77,7 +77,7 @@ Serialize a `PoseSequence` to Parquet bytes (tidy + schema metadata).
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-### kodokan.store.sequence_to_tidy_df(seq, , video_id=None, drop_missing=True)
+### kodokan.store.sequence_to_tidy_df(seq, `*`, video_id=None, drop_missing=True)
 
 Convert a `PoseSequence` to a tidy/long DataFrame.
 

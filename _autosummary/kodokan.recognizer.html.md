@@ -101,7 +101,7 @@ The score of `technique` (0 for a technique the recognizer never saw).
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### *class* kodokan.recognizer.TechniqueRecognizer(, method='lda', temperature=1.0)
+### *class* kodokan.recognizer.TechniqueRecognizer(`*`, method='lda', temperature=1.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -119,14 +119,14 @@ Fit on pooled descriptors `X` (one row per demo) and technique labels `y`.
 * **Return type:**
   [`TechniqueRecognizer`](#kodokan.recognizer.TechniqueRecognizer)
 
-#### fit_demos(feature_seqs, labels, , levels=(1, 2, 4))
+#### fit_demos(feature_seqs, labels, `*`, levels=(1, 2, 4))
 
 Fit on per-frame feature sequences (e.g. [`kodokan.recognize.demo_feature()`](kodokan.recognize.html.md#kodokan.recognize.demo_feature)).
 
 * **Return type:**
   [`TechniqueRecognizer`](#kodokan.recognizer.TechniqueRecognizer)
 
-#### recognize(x, , k=3)
+#### recognize(x, `*`, k=3)
 
 Top-`k` guesses (best first) and the full score vector for one descriptor.
 
@@ -174,7 +174,7 @@ Add one frame; return `(buffer, segment)` for each throw it closed.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`PoseSequence`](kodokan.pose.html.md#kodokan.pose.PoseSequence), [`Segment`](kodokan.segment.html.md#kodokan.segment.Segment)]]
 
-### kodokan.recognizer.loo_top_k_accuracy(X, y, , ks=(1, 3, 5), groups=None, method='lda', X_aug=None)
+### kodokan.recognizer.loo_top_k_accuracy(X, y, `*`, ks=(1, 3, 5), groups=None, method='lda', X_aug=None)
 
 Leave-one-out (or leave-one-group-out) top-k accuracy of [`TechniqueRecognizer`](#kodokan.recognizer.TechniqueRecognizer).
 
@@ -199,7 +199,7 @@ augmented copy of sample `j`, and only train-fold samples’ copies join a fold.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### kodokan.recognizer.motion_segments(pose_seq, , min_peak_activity=3.0, \*\*segment_kwargs)
+### kodokan.recognizer.motion_segments(pose_seq, `*`, min_peak_activity=3.0, \*\*segment_kwargs)
 
 Throw windows by motion energy ([`kodokan.segment.find_segments()`](kodokan.segment.html.md#kodokan.segment.find_segments)), keeping
 only those whose peak energy reaches `min_peak_activity` (an absolute floor:
@@ -208,7 +208,7 @@ the hysteresis thresholds are quantiles, so an idle buffer still has “segments
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Segment`](kodokan.segment.html.md#kodokan.segment.Segment)]
 
-### kodokan.recognizer.pooled_demo_descriptor(pose_seq, start_s, end_s, , mode='tori_angles_pos', levels=(1, 2, 4))
+### kodokan.recognizer.pooled_demo_descriptor(pose_seq, start_s, end_s, `*`, mode='tori_angles_pos', levels=(1, 2, 4))
 
 The default [`Featurizer`](#kodokan.recognizer.Featurizer): per-frame demo features, temporal-pyramid pooled.
 

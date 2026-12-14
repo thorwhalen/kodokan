@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b345ff55"></script>
+    <script src="../_static/documentation_options.js?v=78cc6f98"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.43" />
+  <meta name="docsearch:version" content="0.0.44" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -452,26 +452,32 @@ would overfit; the same harness scales to more techniques once more data is coll
 <tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.held_out_learnable" title="kodokan.recognize.held_out_learnable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">held_out_learnable</span></code></a>(y, groups)</p></td>
 <td><p>Boolean mask of the samples whose class is in at least two groups.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.loo_medoid_separability" title="kodokan.recognize.loo_medoid_separability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loo_medoid_separability</span></code></a>(feats_by_tech, *, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.knn_vote" title="kodokan.recognize.knn_vote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">knn_vote</span></code></a>(distances, labels, *[, k, sources])</p></td>
+<td><p>The label voted by the <code class="docutils literal notranslate"><span class="pre">k</span></code> nearest neighbours, one vote per source sample.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.loo_medoid_separability" title="kodokan.recognize.loo_medoid_separability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loo_medoid_separability</span></code></a>(feats_by_tech, *, ...)</p></td>
 <td><p>Leak-free (leave-one-demo-out medoid) technique-separability report.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.loo_pooled_predict" title="kodokan.recognize.loo_pooled_predict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loo_pooled_predict</span></code></a>(X, y, *[, method, k, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.loo_pooled_predict" title="kodokan.recognize.loo_pooled_predict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loo_pooled_predict</span></code></a>(X, y, *[, method, k, ...])</p></td>
 <td><p>Leave-one-out (or leave-one-GROUP-out) predictions; preprocessing fit on train only.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.mirror_feature" title="kodokan.recognize.mirror_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mirror_feature</span></code></a>(feat, *, mode)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.mirror_feature" title="kodokan.recognize.mirror_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mirror_feature</span></code></a>(feat, *, mode)</p></td>
 <td><p>Per-frame features of the horizontally mirrored demo, from <a class="reference internal" href="#kodokan.recognize.demo_feature" title="kodokan.recognize.demo_feature"><code class="xref py py-func docutils literal notranslate"><span class="pre">demo_feature()</span></code></a>'s.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.no_signal_level" title="kodokan.recognize.no_signal_level"><code class="xref py py-obj docutils literal notranslate"><span class="pre">no_signal_level</span></code></a>(y[, groups])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.no_signal_level" title="kodokan.recognize.no_signal_level"><code class="xref py py-obj docutils literal notranslate"><span class="pre">no_signal_level</span></code></a>(y[, groups])</p></td>
 <td><p>Expected top-1 of a guesser that ignores the features and draws a label with the training fold's class frequencies, under the same hold-out as the evaluation.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.paired_bootstrap_separability" title="kodokan.recognize.paired_bootstrap_separability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">paired_bootstrap_separability</span></code></a>(rows_a, rows_b, *)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.paired_bootstrap_separability" title="kodokan.recognize.paired_bootstrap_separability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">paired_bootstrap_separability</span></code></a>(rows_a, rows_b, *)</p></td>
 <td><p>95% percentile-bootstrap CIs for A, B and the PAIRED difference A−B.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.paired_difference" title="kodokan.recognize.paired_difference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">paired_difference</span></code></a>(y_true, pred_a, pred_b, *)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.paired_difference" title="kodokan.recognize.paired_difference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">paired_difference</span></code></a>(y_true, pred_a, pred_b, *)</p></td>
 <td><p>Top-1 and balanced accuracy of A and B on the SAME items, and A − B with 95% CIs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.per_class_metrics" title="kodokan.recognize.per_class_metrics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">per_class_metrics</span></code></a>(y_true, y_pred)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.per_class_metrics" title="kodokan.recognize.per_class_metrics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">per_class_metrics</span></code></a>(y_true, y_pred)</p></td>
 <td><p>One row per true class: <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">recall</span></code>, and <code class="docutils literal notranslate"><span class="pre">precision</span></code> (<code class="docutils literal notranslate"><span class="pre">None</span></code> if never predicted).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#kodokan.recognize.permute_clip_labels" title="kodokan.recognize.permute_clip_labels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">permute_clip_labels</span></code></a>(y, groups, rng, *[, strata])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> with whole clips' labels permuted, for a permutation null.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#kodokan.recognize.person_feature" title="kodokan.recognize.person_feature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">person_feature</span></code></a>(kp, p)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tori_angles_pos</span></code> per-frame features of person slot <code class="docutils literal notranslate"><span class="pre">p</span></code> of a <code class="docutils literal notranslate"><span class="pre">(F,</span> <span class="pre">P,</span> <span class="pre">17,</span> <span class="pre">3)</span></code> window.</p></td>
@@ -686,6 +692,25 @@ model guessed. Keep only the samples a held-out fold can still get right.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="kodokan.recognize.knn_vote">
+<span class="sig-prename descclassname"><span class="pre">kodokan.recognize.</span></span><span class="sig-name descname"><span class="pre">knn_vote</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">distances</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognize.html#knn_vote"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognize.knn_vote" title="Link to this definition">#</a></dt>
+<dd><p>The label voted by the <code class="docutils literal notranslate"><span class="pre">k</span></code> nearest neighbours, one vote per source sample.</p>
+<p><code class="docutils literal notranslate"><span class="pre">sources[i]</span></code> names the sample row <code class="docutils literal notranslate"><span class="pre">i</span></code> was made from (an augmented copy shares its
+original’s): only each source’s nearest row votes, so copies do not stack votes or
+shrink the effective <code class="docutils literal notranslate"><span class="pre">k</span></code>. A tie goes to the tied label whose voter is nearest
+(not to the label that sorts first).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">],</span> <span class="p">[</span><span class="s2">"b"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">knn_vote</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># one vote each: the nearest wins the tie</span>
+<span class="go">'b'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">knn_vote</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>  <span class="c1"># rows 0 and 1 are one source</span>
+<span class="go">'b'</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="kodokan.recognize.loo_medoid_separability">
 <span class="sig-prename descclassname"><span class="pre">kodokan.recognize.</span></span><span class="sig-name descname"><span class="pre">loo_medoid_separability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">feats_by_tech</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">distance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">per_demo</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognize.html#loo_medoid_separability"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognize.loo_medoid_separability" title="Link to this definition">#</a></dt>
 <dd><p>Leak-free (leave-one-demo-out medoid) technique-separability report.</p>
@@ -727,6 +752,9 @@ copies (and its group’s) never train.</p>
 <p><code class="docutils literal notranslate"><span class="pre">lda_shrinkage</span></code> (<code class="docutils literal notranslate"><span class="pre">lda_knn</span></code> only): <code class="docutils literal notranslate"><span class="pre">None</span></code> for the unregularised LDA, or a
 float / <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> for a shrinkage LDA (<code class="xref py py-func docutils literal notranslate"><span class="pre">_make_lda()</span></code>). A fold whose LDA fails
 (a singular fit) falls back to standardised kNN, and a warning counts such folds.</p>
+<p>The kNN step (<a class="reference internal" href="#kodokan.recognize.knn_vote" title="kodokan.recognize.knn_vote"><code class="xref py py-func docutils literal notranslate"><span class="pre">knn_vote()</span></code></a>) takes the <code class="docutils literal notranslate"><span class="pre">k</span></code> nearest <em>source</em> samples: an
+augmented copy and its original are one voter, so augmentation does not change the
+effective <code class="docutils literal notranslate"><span class="pre">k</span></code>. A tied vote goes to the tied label with the nearest neighbour.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></span></p>
@@ -806,6 +834,27 @@ behind are at the top. A <code class="docutils literal notranslate"><span class=
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kodokan.recognize.permute_clip_labels">
+<span class="sig-prename descclassname"><span class="pre">kodokan.recognize.</span></span><span class="sig-name descname"><span class="pre">permute_clip_labels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groups</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rng</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">strata</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kodokan/recognize.html#permute_clip_labels"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kodokan.recognize.permute_clip_labels" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">y</span></code> with whole clips’ labels permuted, for a permutation null.</p>
+<p>Every sample of a group (clip) keeps one label, and the clips’ labels are shuffled
+among the clips of the same stratum (e.g. the source), so each label keeps its
+number of clips per stratum. Assumes one label per group.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]);</span> <span class="n">g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">out</span> <span class="o">=</span> <span class="n">permute_clip_labels</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">bool</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">out</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]</span>
+<span class="go">(True, True)</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -992,6 +1041,7 @@ when you need the confidence margin / abstain flag.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.demo_feature"><code class="docutils literal notranslate"><span class="pre">demo_feature()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.dtw_1nn_predict"><code class="docutils literal notranslate"><span class="pre">dtw_1nn_predict()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.held_out_learnable"><code class="docutils literal notranslate"><span class="pre">held_out_learnable()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.knn_vote"><code class="docutils literal notranslate"><span class="pre">knn_vote()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.loo_medoid_separability"><code class="docutils literal notranslate"><span class="pre">loo_medoid_separability()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.loo_pooled_predict"><code class="docutils literal notranslate"><span class="pre">loo_pooled_predict()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.mirror_feature"><code class="docutils literal notranslate"><span class="pre">mirror_feature()</span></code></a></li>
@@ -999,6 +1049,7 @@ when you need the confidence margin / abstain flag.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.paired_bootstrap_separability"><code class="docutils literal notranslate"><span class="pre">paired_bootstrap_separability()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.paired_difference"><code class="docutils literal notranslate"><span class="pre">paired_difference()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.per_class_metrics"><code class="docutils literal notranslate"><span class="pre">per_class_metrics()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.permute_clip_labels"><code class="docutils literal notranslate"><span class="pre">permute_clip_labels()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.person_feature"><code class="docutils literal notranslate"><span class="pre">person_feature()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.pooled_descriptor"><code class="docutils literal notranslate"><span class="pre">pooled_descriptor()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kodokan.recognize.roc_auc_distances"><code class="docutils literal notranslate"><span class="pre">roc_auc_distances()</span></code></a></li>

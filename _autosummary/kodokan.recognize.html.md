@@ -31,6 +31,7 @@ would overfit; the same harness scales to more techniques once more data is coll
 | `dtw_1nn_accuracy`(feature_seqs, labels)                                                            |                                                                                                                                                                                              |
 | [`dtw_1nn_predict`](#kodokan.recognize.dtw_1nn_predict)(feature_seqs, labels)              | Leave-one-out 1-NN by DTW distance; returns predicted label per item.                                                                                                                        |
 | [`held_out_learnable`](#kodokan.recognize.held_out_learnable)(y, groups)                      | Boolean mask of the samples whose class is in at least two groups.                                                                                                                           |
+| [`knn_vote`](#kodokan.recognize.knn_vote)(distances, labels, \*[, k, sources])      | The label voted by the `k` nearest neighbours, one vote per source sample.                                                                                                                   |
 | [`loo_medoid_separability`](#kodokan.recognize.loo_medoid_separability)(feats_by_tech, \*, ...)    | Leak-free (leave-one-demo-out medoid) technique-separability report.                                                                                                                         |
 | [`loo_pooled_predict`](#kodokan.recognize.loo_pooled_predict)(X, y, \*[, method, k, ...])     | Leave-one-out (or leave-one-GROUP-out) predictions; preprocessing fit on train only.                                                                                                         |
 | [`mirror_feature`](#kodokan.recognize.mirror_feature)(feat, \*, mode)                     | Per-frame features of the horizontally mirrored demo, from [`demo_feature()`](#kodokan.recognize.demo_feature)'s.                                                                |
@@ -38,6 +39,7 @@ would overfit; the same harness scales to more techniques once more data is coll
 | [`paired_bootstrap_separability`](#kodokan.recognize.paired_bootstrap_separability)(rows_a, rows_b, \*)  | 95% percentile-bootstrap CIs for A, B and the PAIRED difference A−B.                                                                                                                         |
 | [`paired_difference`](#kodokan.recognize.paired_difference)(y_true, pred_a, pred_b, \*)      | Top-1 and balanced accuracy of A and B on the SAME items, and A − B with 95% CIs.                                                                                                            |
 | [`per_class_metrics`](#kodokan.recognize.per_class_metrics)(y_true, y_pred)                  | One row per true class: `n`, `recall`, and `precision` (`None` if never predicted).                                                                                                          |
+| [`permute_clip_labels`](#kodokan.recognize.permute_clip_labels)(y, groups, rng, \*[, strata])  | `y` with whole clips' labels permuted, for a permutation null.                                                                                                                               |
 | [`person_feature`](#kodokan.recognize.person_feature)(kp, p)                              | `tori_angles_pos` per-frame features of person slot `p` of a `(F, P, 17, 3)` window.                                                                                                         |
 | `pool_centroid_accuracy`(X, y)                                                                      |                                                                                                                                                                                              |
 | `pool_knn_accuracy`(X, y[, k])                                                                      |                                                                                                                                                                                              |
@@ -105,7 +107,7 @@ threshold, or a fall-back) — the role label should not be trusted.
 * **Type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### kodokan.recognize.class_mean_similarity(X, y, , decimals=3)
+### kodokan.recognize.class_mean_similarity(X, y, `*`, decimals=3)
 
 `target -> {other: weight}` (0..1) from the distance between class-mean descriptors.
 
@@ -124,7 +126,7 @@ function of `(X, y)` so a permutation null can rebuild it under shuffled labels.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.recognize.classification_metrics(y_true, y_pred, , n_boot=0, seed=0, groups=None)
+### kodokan.recognize.classification_metrics(y_true, y_pred, `*`, n_boot=0, seed=0, groups=None)
 
 Top-1, balanced (macro-recall), majority-class baseline, n_classes, n.
 
@@ -141,7 +143,7 @@ trained models fixed: they reflect which clips were scored, not training variabi
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.recognize.confusion_pairs(y_true, y_pred, , top=None)
+### kodokan.recognize.confusion_pairs(y_true, y_pred, `*`, top=None)
 
 Most-frequent misclassifications as `{true, pred, count}` (off-diagonal).
 
@@ -152,7 +154,7 @@ count. A `pred` of `-1` means an abstain/no-prediction.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### kodokan.recognize.demo_feature(pose_seq, start_s, end_s, , mode)
+### kodokan.recognize.demo_feature(pose_seq, start_s, end_s, `*`, mode)
 
 Per-frame features for one demo under a role/feature mode.
 
@@ -183,7 +185,24 @@ model guessed. Keep only the samples a held-out fold can still get right.
 * **Return type:**
   `ndarray`
 
-### kodokan.recognize.loo_medoid_separability(feats_by_tech, , distance, per_demo=False)
+### kodokan.recognize.knn_vote(distances, labels, `*`, k=3, sources=None)
+
+The label voted by the `k` nearest neighbours, one vote per source sample.
+
+`sources[i]` names the sample row `i` was made from (an augmented copy shares its
+original’s): only each source’s nearest row votes, so copies do not stack votes or
+shrink the effective `k`. A tie goes to the tied label whose voter is nearest
+(not to the label that sorts first).
+
+```pycon
+>>> d, y = [0.1, 0.2, 0.3, 0.4], ["b", "a", "a", "b"]
+>>> knn_vote(d, y, k=2)  # one vote each: the nearest wins the tie
+'b'
+>>> knn_vote(d, y, k=3, sources=[0, 0, 1, 2])  # rows 0 and 1 are one source
+'b'
+```
+
+### kodokan.recognize.loo_medoid_separability(feats_by_tech, `*`, distance, per_demo=False)
 
 Leak-free (leave-one-demo-out medoid) technique-separability report.
 
@@ -204,7 +223,7 @@ the standard ROC-AUC ([`roc_auc_distances()`](#kodokan.recognize.roc_auc_distanc
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.recognize.loo_pooled_predict(X, y, , method='lda_knn', k=3, groups=None, X_aug=None, lda_shrinkage=None)
+### kodokan.recognize.loo_pooled_predict(X, y, `*`, method='lda_knn', k=3, groups=None, X_aug=None, lda_shrinkage=None)
 
 Leave-one-out (or leave-one-GROUP-out) predictions; preprocessing fit on train only.
 
@@ -222,10 +241,14 @@ copies (and its group’s) never train.
 float / `"auto"` for a shrinkage LDA (`_make_lda()`). A fold whose LDA fails
 (a singular fit) falls back to standardised kNN, and a warning counts such folds.
 
+The kNN step ([`knn_vote()`](#kodokan.recognize.knn_vote)) takes the `k` nearest *source* samples: an
+augmented copy and its original are one voter, so augmentation does not change the
+effective `k`. A tied vote goes to the tied label with the nearest neighbour.
+
 * **Return type:**
   `ndarray`
 
-### kodokan.recognize.mirror_feature(feat, , mode)
+### kodokan.recognize.mirror_feature(feat, `*`, mode)
 
 Per-frame features of the horizontally mirrored demo, from [`demo_feature()`](#kodokan.recognize.demo_feature)’s.
 
@@ -252,7 +275,7 @@ not the uniform guess, is the chance level.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### kodokan.recognize.paired_bootstrap_separability(rows_a, rows_b, , n_boot=2000, seed=0)
+### kodokan.recognize.paired_bootstrap_separability(rows_a, rows_b, `*`, n_boot=2000, seed=0)
 
 95% percentile-bootstrap CIs for A, B and the PAIRED difference A−B.
 
@@ -265,7 +288,7 @@ recomputed. A difference CI that straddles 0 means “not distinguishable at thi
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.recognize.paired_difference(y_true, pred_a, pred_b, , n_boot=2000, seed=0, groups=None)
+### kodokan.recognize.paired_difference(y_true, pred_a, pred_b, `*`, n_boot=2000, seed=0, groups=None)
 
 Top-1 and balanced accuracy of A and B on the SAME items, and A − B with 95% CIs.
 
@@ -287,6 +310,25 @@ behind are at the top. A `None` prediction counts as a miss.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
+### kodokan.recognize.permute_clip_labels(y, groups, rng, `*`, strata=None)
+
+`y` with whole clips’ labels permuted, for a permutation null.
+
+Every sample of a group (clip) keeps one label, and the clips’ labels are shuffled
+among the clips of the same stratum (e.g. the source), so each label keeps its
+number of clips per stratum. Assumes one label per group.
+
+```pycon
+>>> rng = np.random.default_rng(0)
+>>> y = np.array(["a", "a", "b", "c"]); g = np.array([0, 0, 1, 2])
+>>> out = permute_clip_labels(y, g, rng)
+>>> bool(out[0] == out[1]), sorted(set(out.tolist())) == ["a", "b", "c"]
+(True, True)
+```
+
+* **Return type:**
+  `ndarray`
+
 ### kodokan.recognize.person_feature(kp, p)
 
 `tori_angles_pos` per-frame features of person slot `p` of a `(F, P, 17, 3)` window.
@@ -294,7 +336,7 @@ behind are at the top. A `None` prediction counts as a miss.
 * **Return type:**
   `ndarray`
 
-### kodokan.recognize.pooled_descriptor(feat, , levels=(1, 2, 4))
+### kodokan.recognize.pooled_descriptor(feat, `*`, levels=(1, 2, 4))
 
 Temporal-pyramid pooled fixed-length descriptor (mean+std per segment).
 
@@ -313,7 +355,7 @@ ones). NaNs are dropped; returns `nan` if either side is empty.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### kodokan.recognize.similarity_from_confusion(y_true, y_pred, , symmetric=True)
+### kodokan.recognize.similarity_from_confusion(y_true, y_pred, `*`, symmetric=True)
 
 `target -> {other: weight}` (0..1) from a recognizer’s confusions.
 
@@ -326,7 +368,7 @@ plugs into `Quiz(similarity=...)`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.recognize.time_warp_feature(feat, , gamma=1.0, trim=(0.0, 0.0))
+### kodokan.recognize.time_warp_feature(feat, `*`, gamma=1.0, trim=(0.0, 0.0))
 
 `feat` (frames x dims) with `trim` fractions cut from its ends and time bent by
 `gamma` (`> 1` lingers on the start, `< 1` on the end), linearly interpolated,
@@ -344,7 +386,7 @@ True
 * **Return type:**
   `ndarray`
 
-### kodokan.recognize.tori_decision(pose_seq, start_s, end_s, , abstain_margin=0.15)
+### kodokan.recognize.tori_decision(pose_seq, start_s, end_s, `*`, abstain_margin=0.15)
 
 Tori (thrower) heuristic with a confidence margin and an abstain flag.
 

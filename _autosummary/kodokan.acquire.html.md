@@ -45,7 +45,7 @@ the `-barai`/`-harai` spelling, and hyphen/space differences. E.g. both
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### kodokan.acquire.download_source(source, , playlist_items=None, download_dir=None, write_info_json=True, \*\*kwargs)
+### kodokan.acquire.download_source(source, `*`, playlist_items=None, download_dir=None, write_info_json=True, \*\*kwargs)
 
 Download a registered SOURCE playlist into its own clips dir.
 
@@ -55,7 +55,7 @@ Download a registered SOURCE playlist into its own clips dir.
   * **download_dir** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – override (default: [`source_clips_dir()`](#kodokan.acquire.source_clips_dir)).
   * **\*\*kwargs** – forwarded to `yb.download.download_youtube_playlist`.
 
-### kodokan.acquire.download_techniques(, playlist_items=None, skip_pv=True, download_dir=None, write_info_json=True, \*\*kwargs)
+### kodokan.acquire.download_techniques(`*`, playlist_items=None, skip_pv=True, download_dir=None, write_info_json=True, \*\*kwargs)
 
 Download technique clips into the kodokan clips dir (PV skipped by default).
 
@@ -69,7 +69,7 @@ Download technique clips into the kodokan clips dir (PV skipped by default).
 * **Returns:**
   `list[yb.download.DownloadResult]` — media path + trimmed info + sidecars.
 
-### kodokan.acquire.list_techniques(, include_pv=False, \*\*kwargs)
+### kodokan.acquire.list_techniques(`*`, include_pv=False, \*\*kwargs)
 
 List the playlist’s videos (id, title, webpage_url, duration) without downloading.
 
@@ -88,7 +88,7 @@ matching video (e.g. the playlist-level info.json) are skipped.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### kodokan.acquire.source_clips_dir(source, , create=True)
+### kodokan.acquire.source_clips_dir(source, `*`, create=True)
 
 Per-source clips directory (Kodokan keeps the legacy flat `clips/` dir).
 

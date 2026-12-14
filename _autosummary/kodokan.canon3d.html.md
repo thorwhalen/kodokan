@@ -53,7 +53,7 @@ Landmark indices needed to build the pelvis anatomical frame.
 
 COCO-17 (the 2D pose format), for reusing the canonicalization on 2.5D data.
 
-### kodokan.canon3d.canonicalize_pose(landmarks, , joints=BodyJoints(l_hip=23, r_hip=24, l_shoulder=11, r_shoulder=12), scale=True)
+### kodokan.canon3d.canonicalize_pose(landmarks, `*`, joints=BodyJoints(l_hip=23, r_hip=24, l_shoulder=11, r_shoulder=12), scale=True)
 
 Express one frame’s 3D landmarks `(K, C>=3)` in the pelvis frame `(K, 3)`.
 
@@ -64,7 +64,7 @@ dropped; `nan` inputs propagate (so occluded frames stay droppable).
 * **Return type:**
   `ndarray`
 
-### kodokan.canon3d.canonicalize_sequence(world, , joints=BodyJoints(l_hip=23, r_hip=24, l_shoulder=11, r_shoulder=12), scale=True)
+### kodokan.canon3d.canonicalize_sequence(world, `*`, joints=BodyJoints(l_hip=23, r_hip=24, l_shoulder=11, r_shoulder=12), scale=True)
 
 Canonicalize every frame/person of a `(..., K, C)` landmark stack → `(..., K, 3)`.
 
@@ -74,7 +74,7 @@ viewpoint-invariant choice for pose-only technique features.
 * **Return type:**
   `ndarray`
 
-### kodokan.canon3d.pelvis_frame(landmarks, , joints=BodyJoints(l_hip=23, r_hip=24, l_shoulder=11, r_shoulder=12))
+### kodokan.canon3d.pelvis_frame(landmarks, `*`, joints=BodyJoints(l_hip=23, r_hip=24, l_shoulder=11, r_shoulder=12))
 
 Anatomical frame of a single pose: `(pelvis_origin, R)`.
 

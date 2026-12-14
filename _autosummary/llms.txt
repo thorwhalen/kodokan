@@ -2,11 +2,10 @@
 
 > Study Kodokan Judo throws from video via body-pose analysis
 
-
 ## Pages in this subsection
 
 - [kodokan](kodokan.html.md): kodokan — study Kodokan Judo throws from video via body-pose analysis.
-- [kodokan.acquire](kodokan.acquire.html.md): Acquire Kodokan technique clips from YouTube (thin wrapper over &#96;yb.download&#96;).
+- [kodokan.acquire](kodokan.acquire.html.md): Acquire Kodokan technique clips from YouTube (thin wrapper over yb.download).
 - [kodokan.canon3d](kodokan.canon3d.html.md): Pelvis-frame (Procrustes) canonicalization of 3D world landmarks.
 - [kodokan.competitions](kodokan.competitions.html.md): A calendar of upcoming judo competitions in one French département, and who may enter each.
 - [kodokan.config](kodokan.config.html.md): Where kodokan keeps its data (downloaded clips + derived artifacts).
@@ -20,7 +19,7 @@
 - [kodokan.testmode](kodokan.testmode.html.md): Technique test mode: perform the technique the system names, get scored (#5).
 - [kodokan.tori_labels](kodokan.tori_labels.html.md): Hand-labelling of the tori heuristic (#49): sample demos, then score agreement.
 - [kodokan.track](kodokan.track.html.md): Stable tori/uke identity tracking (BoT-SORT / ByteTrack).
-- [kodokan.viz](kodokan.viz.html.md): Visualize a &#96;PoseSequence&#96;.
+- [kodokan.viz](kodokan.viz.html.md): Visualize a PoseSequence.
 - [kodokan.vocab](kodokan.vocab.html.md): Word parts of technique names: which techniques share which part, and how often.
 
 ## Optional

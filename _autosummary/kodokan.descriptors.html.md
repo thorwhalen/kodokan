@@ -21,7 +21,7 @@ failure is role/interaction/descriptor vs genuinely needing 3D.
 | [`demo_descriptor`](#kodokan.descriptors.demo_descriptor)(pose_seq, start_s, end_s, \*)   | Per-frame feature matrix for one demo window under the chosen `mode`.   |
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
 
-### kodokan.descriptors.demo_descriptor(pose_seq, start_s, end_s, , mode='angles')
+### kodokan.descriptors.demo_descriptor(pose_seq, start_s, end_s, `*`, mode='angles')
 
 Per-frame feature matrix for one demo window under the chosen `mode`.
 

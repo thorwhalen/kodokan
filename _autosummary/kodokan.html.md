@@ -232,7 +232,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One detected demonstration interval.
 
-### *class* kodokan.TechniqueRecognizer(, method='lda', temperature=1.0)
+### *class* kodokan.TechniqueRecognizer(`*`, method='lda', temperature=1.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -250,14 +250,14 @@ Fit on pooled descriptors `X` (one row per demo) and technique labels `y`.
 * **Return type:**
   [`TechniqueRecognizer`](kodokan.recognizer.html.md#kodokan.recognizer.TechniqueRecognizer)
 
-#### fit_demos(feature_seqs, labels, , levels=(1, 2, 4))
+#### fit_demos(feature_seqs, labels, `*`, levels=(1, 2, 4))
 
 Fit on per-frame feature sequences (e.g. [`kodokan.recognize.demo_feature()`](kodokan.recognize.html.md#kodokan.recognize.demo_feature)).
 
 * **Return type:**
   [`TechniqueRecognizer`](kodokan.recognizer.html.md#kodokan.recognizer.TechniqueRecognizer)
 
-#### recognize(x, , k=3)
+#### recognize(x, `*`, k=3)
 
 Top-`k` guesses (best first) and the full score vector for one descriptor.
 
@@ -278,7 +278,7 @@ Every technique’s score for one pooled descriptor (they sum to 1).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### *class* kodokan.TechniqueTest(recognizer, , pool=None, references=None, lang='en', confidence_weight=0.5, seed=None, rng=None, advice={'en': {'close': 'Close to the reference: keep it up.', 'elbow': "Your {side} elbow is {deg:.0f}° off the reference: keep that arm's pull firm and close to your body.", 'headline': '{technique}: {score}/100.', 'hip': 'Your {side} hip is {deg:.0f}° off: bring your hips lower and closer to your partner.', 'kake': 'Most of the difference is in kake: commit through the finish.', 'knee': 'Your {side} knee is {deg:.0f}° off: bend your knees more as you enter, then drive up.', 'kuzushi': "Most of the difference is in kuzushi: break your partner's balance before you turn in.", 'shoulder': "Your {side} shoulder is {deg:.0f}° off: lift and turn that arm with the reference timing to take your partner's balance.", 'tsukuri': 'Most of the difference is in tsukuri: step in faster and closer.'}, 'fr': {'close': 'Proche de la référence : continuez ainsi.', 'elbow': "Votre coude {side} s'écarte de {deg:.0f}° de la référence : gardez la traction de ce bras ferme et près du corps.", 'headline': '{technique} : {score}/100.', 'hip': "Votre hanche {side_f} s'écarte de {deg:.0f}° : placez vos hanches plus bas et plus près de votre partenaire.", 'kake': "L'essentiel de l'écart est dans le kake : allez au bout de la projection.", 'knee': "Votre genou {side} s'écarte de {deg:.0f}° : fléchissez davantage les genoux en entrant, puis poussez vers le haut.", 'kuzushi': "L'essentiel de l'écart est dans le kuzushi : déséquilibrez votre partenaire avant d'entrer.", 'shoulder': "Votre épaule {side_f} s'écarte de {deg:.0f}° : levez et tournez ce bras au rythme de la référence pour déséquilibrer votre partenaire.", 'tsukuri': "L'essentiel de l'écart est dans le tsukuri : entrez plus vite et plus près."}})
+### *class* kodokan.TechniqueTest(recognizer, `*`, pool=None, references=None, lang='en', confidence_weight=0.5, seed=None, rng=None, advice={'en': {'close': 'Close to the reference: keep it up.', 'elbow': "Your {side} elbow is {deg:.0f}° off the reference: keep that arm's pull firm and close to your body.", 'headline': '{technique}: {score}/100.', 'hip': 'Your {side} hip is {deg:.0f}° off: bring your hips lower and closer to your partner.', 'kake': 'Most of the difference is in kake: commit through the finish.', 'knee': 'Your {side} knee is {deg:.0f}° off: bend your knees more as you enter, then drive up.', 'kuzushi': "Most of the difference is in kuzushi: break your partner's balance before you turn in.", 'shoulder': "Your {side} shoulder is {deg:.0f}° off: lift and turn that arm with the reference timing to take your partner's balance.", 'tsukuri': 'Most of the difference is in tsukuri: step in faster and closer.'}, 'fr': {'close': 'Proche de la référence : continuez ainsi.', 'elbow': "Votre coude {side} s'écarte de {deg:.0f}° de la référence : gardez la traction de ce bras ferme et près du corps.", 'headline': '{technique} : {score}/100.', 'hip': "Votre hanche {side_f} s'écarte de {deg:.0f}° : placez vos hanches plus bas et plus près de votre partenaire.", 'kake': "L'essentiel de l'écart est dans le kake : allez au bout de la projection.", 'knee': "Votre genou {side} s'écarte de {deg:.0f}° : fléchissez davantage les genoux en entrant, puis poussez vers le haut.", 'kuzushi': "L'essentiel de l'écart est dans le kuzushi : déséquilibrez votre partenaire avant d'entrer.", 'shoulder': "Votre épaule {side_f} s'écarte de {deg:.0f}° : levez et tournez ce bras au rythme de la référence pour déséquilibrer votre partenaire.", 'tsukuri': "L'essentiel de l'écart est dans le tsukuri : entrez plus vite et plus près."}})
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -352,14 +352,14 @@ Add one frame; return `(buffer, segment)` for each throw it closed.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`PoseSequence`](kodokan.pose.html.md#kodokan.pose.PoseSequence), [`Segment`](kodokan.segment.html.md#kodokan.segment.Segment)]]
 
-### kodokan.angle_features(pose_seq, , person=0, frame_range=None)
+### kodokan.angle_features(pose_seq, `*`, person=0, frame_range=None)
 
 Per-frame joint-angle features `(F, n_angles)` for one person.
 
 * **Return type:**
   `ndarray`
 
-### kodokan.build_catalog(, min_two_person_frac=None, min_demo_s=1.0, max_demos=None, segments=None)
+### kodokan.build_catalog(`*`, min_two_person_frac=None, min_demo_s=1.0, max_demos=None, segments=None)
 
 Build `{technique_key: {"name", "clips":[...]}}` from the pose/segments stores.
 
@@ -371,7 +371,7 @@ demo that passes the quality gate — #37: the store has 6–8 reps per video an
 them are worth showing). `segments` is the `{video_id: record}` mapping to read
 (default: [`kodokan.store.segments_store()`](kodokan.store.html.md#kodokan.store.segments_store)).
 
-### kodokan.build_confusability(catalog=None, , feature='tori_angles_pos')
+### kodokan.build_confusability(catalog=None, `*`, feature='tori_angles_pos')
 
 Technique×technique similarity (0..1) from mean pooled pose descriptors.
 
@@ -403,7 +403,7 @@ changed segment simply gets a new name. Positional names (`{vid}_3.mp4`) could.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### kodokan.coach(query_features, reference, , technique=None, lang='en', n_tips=2, min_deviation_deg=10.0, advice={'en': {'close': 'Close to the reference: keep it up.', 'elbow': "Your {side} elbow is {deg:.0f}° off the reference: keep that arm's pull firm and close to your body.", 'headline': '{technique}: {score}/100.', 'hip': 'Your {side} hip is {deg:.0f}° off: bring your hips lower and closer to your partner.', 'kake': 'Most of the difference is in kake: commit through the finish.', 'knee': 'Your {side} knee is {deg:.0f}° off: bend your knees more as you enter, then drive up.', 'kuzushi': "Most of the difference is in kuzushi: break your partner's balance before you turn in.", 'shoulder': "Your {side} shoulder is {deg:.0f}° off: lift and turn that arm with the reference timing to take your partner's balance.", 'tsukuri': 'Most of the difference is in tsukuri: step in faster and closer.'}, 'fr': {'close': 'Proche de la référence : continuez ainsi.', 'elbow': "Votre coude {side} s'écarte de {deg:.0f}° de la référence : gardez la traction de ce bras ferme et près du corps.", 'headline': '{technique} : {score}/100.', 'hip': "Votre hanche {side_f} s'écarte de {deg:.0f}° : placez vos hanches plus bas et plus près de votre partenaire.", 'kake': "L'essentiel de l'écart est dans le kake : allez au bout de la projection.", 'knee': "Votre genou {side} s'écarte de {deg:.0f}° : fléchissez davantage les genoux en entrant, puis poussez vers le haut.", 'kuzushi': "L'essentiel de l'écart est dans le kuzushi : déséquilibrez votre partenaire avant d'entrer.", 'shoulder': "Votre épaule {side_f} s'écarte de {deg:.0f}° : levez et tournez ce bras au rythme de la référence pour déséquilibrer votre partenaire.", 'tsukuri': "L'essentiel de l'écart est dans le tsukuri : entrez plus vite et plus près."}})
+### kodokan.coach(query_features, reference, `*`, technique=None, lang='en', n_tips=2, min_deviation_deg=10.0, advice={'en': {'close': 'Close to the reference: keep it up.', 'elbow': "Your {side} elbow is {deg:.0f}° off the reference: keep that arm's pull firm and close to your body.", 'headline': '{technique}: {score}/100.', 'hip': 'Your {side} hip is {deg:.0f}° off: bring your hips lower and closer to your partner.', 'kake': 'Most of the difference is in kake: commit through the finish.', 'knee': 'Your {side} knee is {deg:.0f}° off: bend your knees more as you enter, then drive up.', 'kuzushi': "Most of the difference is in kuzushi: break your partner's balance before you turn in.", 'shoulder': "Your {side} shoulder is {deg:.0f}° off: lift and turn that arm with the reference timing to take your partner's balance.", 'tsukuri': 'Most of the difference is in tsukuri: step in faster and closer.'}, 'fr': {'close': 'Proche de la référence : continuez ainsi.', 'elbow': "Votre coude {side} s'écarte de {deg:.0f}° de la référence : gardez la traction de ce bras ferme et près du corps.", 'headline': '{technique} : {score}/100.', 'hip': "Votre hanche {side_f} s'écarte de {deg:.0f}° : placez vos hanches plus bas et plus près de votre partenaire.", 'kake': "L'essentiel de l'écart est dans le kake : allez au bout de la projection.", 'knee': "Votre genou {side} s'écarte de {deg:.0f}° : fléchissez davantage les genoux en entrant, puis poussez vers le haut.", 'kuzushi': "L'essentiel de l'écart est dans le kuzushi : déséquilibrez votre partenaire avant d'entrer.", 'shoulder': "Votre épaule {side_f} s'écarte de {deg:.0f}° : levez et tournez ce bras au rythme de la référence pour déséquilibrer votre partenaire.", 'tsukuri': "L'essentiel de l'écart est dans le tsukuri : entrez plus vite et plus près."}})
 
 Score `query_features` against `reference` and advise on the worst dimensions.
 
@@ -436,7 +436,7 @@ library when it is available (its pure-Python fallback is ~250x slower).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.demo_features(pose_seq, start_s, end_s, , person=None)
+### kodokan.demo_features(pose_seq, start_s, end_s, `*`, person=None)
 
 Cleaned joint-angle features for one demo window (primary person by default).
 
@@ -452,7 +452,7 @@ The normalized distance is symmetric, so only the upper triangle is computed.
 * **Return type:**
   `ndarray`
 
-### kodokan.estimate_poses(video_path, , backend='rtmlib', n_persons=2, conf_thresh=0.3, frame_step=1, frame_range=None, device=None, source_url=None, progress=True, \*\*backend_kwargs)
+### kodokan.estimate_poses(video_path, `*`, backend='rtmlib', n_persons=2, conf_thresh=0.3, frame_step=1, frame_range=None, device=None, source_url=None, progress=True, \*\*backend_kwargs)
 
 Estimate per-frame, per-person COCO-17 keypoints for a video clip.
 
@@ -480,7 +480,7 @@ two highest-confidence people per frame (left→right ordered) via RTMPose.
 * **Returns:**
   A [`PoseSequence`](#kodokan.PoseSequence) of shape `(F, n_persons, 17, 3)`.
 
-### kodokan.estimate_poses_tracked(video_path, , n_persons=2, tracker='botsort.yaml', conf_thresh=0.3, max_gap_frac=0.15, stale_after=12, frame_step=1, frame_range=None, device='mps', model_name='yolo11n-pose.pt', source_url=None, progress=True)
+### kodokan.estimate_poses_tracked(video_path, `*`, n_persons=2, tracker='botsort.yaml', conf_thresh=0.3, max_gap_frac=0.15, stale_after=12, frame_step=1, frame_range=None, device='mps', model_name='yolo11n-pose.pt', source_url=None, progress=True)
 
 Estimate per-frame keypoints with persistent tori/uke identity.
 
@@ -501,7 +501,7 @@ across the clip (slot 0 = the track that is, on average, further left).
 * **Return type:**
   [`PoseSequence`](kodokan.pose.html.md#kodokan.pose.PoseSequence)
 
-### kodokan.feedback(query_features, reference, , n_phases=3)
+### kodokan.feedback(query_features, reference, `*`, n_phases=3)
 
 Interpretable difference: per joint-angle and per phase (degrees).
 
@@ -512,14 +512,14 @@ Interpretable difference: per joint-angle and per phase (degrees).
 
 Concatenate every clip’s tidy table (with a `video_id` column) into one DataFrame.
 
-### kodokan.log_response(problem, chosen_index, , user='default', store=None, similarity=None, timestamp=None)
+### kodokan.log_response(problem, chosen_index, `*`, user='default', store=None, similarity=None, timestamp=None)
 
 Record a response (datetime + exact problem + choice + correctness + score).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.log_to_rerun(pose_seq, , source_video=None, save=None, spawn=False, blank_canvas=True, frame_scale=0.5, conf_thresh=0.3, entity_prefix='')
+### kodokan.log_to_rerun(pose_seq, `*`, source_video=None, save=None, spawn=False, blank_canvas=True, frame_scale=0.5, conf_thresh=0.3, entity_prefix='')
 
 Log frames + 2D skeletons to Rerun (overlay-on-video and skeleton-only views).
 
@@ -536,7 +536,7 @@ Log frames + 2D skeletons to Rerun (overlay-on-video and skeleton-only views).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### kodokan.make_problem(catalog, target_key, , mode='video_to_name', n_choices=4, similarity=None, rng=None, clip_for=None)
+### kodokan.make_problem(catalog, target_key, `*`, mode='video_to_name', n_choices=4, similarity=None, rng=None, clip_for=None)
 
 Build a multiple-choice problem for `target_key` from a technique `catalog`.
 
@@ -547,7 +547,7 @@ Build a multiple-choice problem for `target_key` from a technique `catalog`.
 * **Return type:**
   [`Problem`](kodokan.flashcards.html.md#kodokan.flashcards.Problem)
 
-### kodokan.next_target(keys, history, , focus=None, rng=None)
+### kodokan.next_target(keys, history, `*`, focus=None, rng=None)
 
 Pick the next technique to quiz: unseen and often-missed (within `focus`) first.
 
@@ -568,7 +568,7 @@ Offline video mode: every detected throw in `pose_seq`, recognized.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Segment`](kodokan.segment.html.md#kodokan.segment.Segment), [`Recognition`](kodokan.recognizer.html.md#kodokan.recognizer.Recognition)]]
 
-### kodokan.render_skeleton_video(pose_seq, , out_path, source_video=None, blank_canvas=False, conf_thresh=0.3, fps=None, person_colors=((0, 255, 0), (255, 0, 255), (255, 255, 0), (0, 165, 255)), background=(0, 0, 0), thickness=2, radius=4)
+### kodokan.render_skeleton_video(pose_seq, `*`, out_path, source_video=None, blank_canvas=False, conf_thresh=0.3, fps=None, person_colors=((0, 255, 0), (255, 0, 255), (255, 255, 0), (0, 165, 255)), background=(0, 0, 0), thickness=2, radius=4)
 
 Render skeletons to an MP4.
 
@@ -600,7 +600,7 @@ the query is closer-to-reference than.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### kodokan.score_response(correct_key, chosen_key, , similarity=None, max_partial=0.5)
+### kodokan.score_response(correct_key, chosen_key, `*`, similarity=None, max_partial=0.5)
 
 Confusion-weighted credit in [0, 1].
 
@@ -611,7 +611,7 @@ throws is penalized less than confusing two obviously different throws).
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### kodokan.segment_demonstrations(pose_seq, , video_path=None, use_optical_flow=False, min_two_person_frac=0.0, \*\*find_kwargs)
+### kodokan.segment_demonstrations(pose_seq, `*`, video_path=None, use_optical_flow=False, min_two_person_frac=0.0, \*\*find_kwargs)
 
 Find demonstrations, annotate each with its two-person coverage, and gate.
 

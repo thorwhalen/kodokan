@@ -107,7 +107,7 @@ Timestamp (seconds) of each analyzed frame.
 * **Return type:**
   `ndarray`
 
-### kodokan.pose.estimate_poses(video_path, , backend='rtmlib', n_persons=2, conf_thresh=0.3, frame_step=1, frame_range=None, device=None, source_url=None, progress=True, \*\*backend_kwargs)
+### kodokan.pose.estimate_poses(video_path, `*`, backend='rtmlib', n_persons=2, conf_thresh=0.3, frame_step=1, frame_range=None, device=None, source_url=None, progress=True, \*\*backend_kwargs)
 
 Estimate per-frame, per-person COCO-17 keypoints for a video clip.
 

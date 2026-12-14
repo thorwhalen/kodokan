@@ -75,7 +75,7 @@ belts and the free-text rules (weigh-in times, who may not enter, fees).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### kodokan.competitions.forecast_pdf_url(calendars_page_html, , site='https://comite13judo.ffjudo.com')
+### kodokan.competitions.forecast_pdf_url(calendars_page_html, `*`, site='https://comite13judo.ffjudo.com')
 
 The link to the season’s forecast calendar PDF on the committee’s calendars page.
 
@@ -84,21 +84,21 @@ Its file name changes with every revision, so it is always read from the page.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### kodokan.competitions.http_get(url, , timeout=30.0)
+### kodokan.competitions.http_get(url, `*`, timeout=30.0)
 
 GET `url` with an identifying User-Agent (the default fetcher).
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-### kodokan.competitions.in_area(ev, , postcode_prefixes=('13',), owners=('BOUCHES DU RHONE', 'PACA'), exclude_types=('PASSAGE DE GRADE',))
+### kodokan.competitions.in_area(ev, `*`, postcode_prefixes=('13',), owners=('BOUCHES DU RHONE', 'PACA'), exclude_types=('PASSAGE DE GRADE',))
 
 Whether an agenda event belongs in the area’s calendar.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### kodokan.competitions.normalise(ev, , site='https://comite13judo.ffjudo.com')
+### kodokan.competitions.normalise(ev, `*`, site='https://comite13judo.ffjudo.com')
 
 The fields of a raw agenda event that a calendar needs, with ISO dates.
 

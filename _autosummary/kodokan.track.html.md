@@ -21,7 +21,7 @@ dominant fragments; fragment-merging/ReID-stitching is a later refinement (see
 |--------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
 | [`identity_swap_rate`](#kodokan.track.identity_swap_rate)(pose_seq)                    | Ground-truth-free track-identity discontinuity rate (a tracking-quality metric). |
 
-### kodokan.track.estimate_poses_tracked(video_path, , n_persons=2, tracker='botsort.yaml', conf_thresh=0.3, max_gap_frac=0.15, stale_after=12, frame_step=1, frame_range=None, device='mps', model_name='yolo11n-pose.pt', source_url=None, progress=True)
+### kodokan.track.estimate_poses_tracked(video_path, `*`, n_persons=2, tracker='botsort.yaml', conf_thresh=0.3, max_gap_frac=0.15, stale_after=12, frame_step=1, frame_range=None, device='mps', model_name='yolo11n-pose.pt', source_url=None, progress=True)
 
 Estimate per-frame keypoints with persistent tori/uke identity.
 
