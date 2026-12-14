@@ -614,3 +614,16 @@ def test_the_max_over_arms_null_pays_for_the_best_arm():
     assert out["arms"]["a"]["p_own"] == 1 / 4  # nothing in a's own null reaches 0.025
     assert out["arms"]["a"]["p_max_over_arms"] == 2 / 4  # the max reaches it once (0.03)
     assert out["arms"]["b"]["p_own"] == 2 / 4
+
+
+def test_a_null_value_equal_to_the_observed_top1_counts():
+    """The observed top-1 must be compared unrounded: 1/3 ties 1/3, not 0.333 (#7)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "examples" / "eval_levers.py"
+    spec = importlib.util.spec_from_file_location("eval_levers", path)
+    levers = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(levers)
+    out = levers.summarise_null({"a": 1 / 3}, [{"a": 1 / 3}, {"a": 0.0}])
+    assert out["arms"]["a"]["p_own"] == 2 / 3
