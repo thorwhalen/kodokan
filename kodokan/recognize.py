@@ -216,6 +216,29 @@ def mirror_feature(feat: np.ndarray, *, mode: str) -> np.ndarray:
     return np.concatenate([angles, pos.reshape(len(feat), -1)], axis=1)
 
 
+# ---- two-person representations (#7, levers 2 and 6) ----
+
+
+def person_feature(kp: np.ndarray, p: int) -> np.ndarray:
+    """``tori_angles_pos`` per-frame features of person slot ``p`` of a ``(F, P, 17, 3)`` window."""
+    if len(kp) == 0:
+        return np.empty((0, 1))
+    return _clean(
+        np.stack([np.concatenate([_angles(f[p]), _norm_positions(f[p])]) for f in kp])
+    )
+
+
+#: How two people's *pooled* descriptors (tori's ``t``, uke's ``u``) become one:
+#: ``tori`` and ``uke`` alone, ``ordered`` (both, tori first: uses the role), and
+#: ``symmetric`` (mean and absolute difference: no role assignment can change it).
+ROLE_ARMS = {
+    "tori": lambda t, u: t,
+    "uke": lambda t, u: u,
+    "ordered": lambda t, u: np.concatenate([t, u]),
+    "symmetric": lambda t, u: np.concatenate([(t + u) / 2, np.abs(t - u)]),
+}
+
+
 # ---- leave-one-out evaluation (LEAKAGE-FREE: all preprocessing fit on train fold) ----
 #
 # NOTE on a deeper confound: in the Kodokan dataset each technique class == one source
@@ -239,6 +262,23 @@ def dtw_1nn_predict(feature_seqs: list[np.ndarray], labels) -> list:
     return preds
 
 
+def _make_lda(shrinkage):
+    """A fresh LDA, or ``None`` without scikit-learn (callers fall back to kNN).
+
+    ``shrinkage=None`` is scikit-learn's default (SVD, unregularised); a float or
+    ``"auto"`` (Ledoit-Wolf) uses the ``eigen`` solver, which shrinks the within-class
+    covariance and still supports ``transform``. Shrinkage matters where features
+    rival training rows (two-person descriptors: ~1200 features, ~1500 rows).
+    """
+    try:
+        from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+    except Exception:
+        return None
+    if shrinkage is None:
+        return LinearDiscriminantAnalysis()
+    return LinearDiscriminantAnalysis(solver="eigen", shrinkage=shrinkage)
+
+
 def loo_pooled_predict(
     X: np.ndarray,
     y: np.ndarray,
@@ -247,88 +287,129 @@ def loo_pooled_predict(
     k: int = 3,
     groups=None,
     X_aug: np.ndarray | None = None,
+    lda_shrinkage: float | str | None = None,
 ) -> np.ndarray:
     """Leave-one-out (or leave-one-GROUP-out) predictions; preprocessing fit on train only.
 
-    If ``groups`` is given (e.g. source ``video_id`` per sample), each fold excludes ALL
-    samples sharing the held-out sample's group — i.e. **leave-one-clip-out**, which removes
-    within-clip leakage. Otherwise it is plain leave-one-sample-out.
+    If ``groups`` is given (e.g. source ``video_id`` per sample), each fold holds out ALL
+    samples of one group — i.e. **leave-one-clip-out**, which removes within-clip
+    leakage — and the fold's standardisation and model are fit once for the whole
+    group. Otherwise it is plain leave-one-sample-out.
 
     ``X_aug`` (same shape as ``X``, row ``j`` an augmented copy of sample ``j``, e.g. the
     pooled :func:`mirror_feature`) adds the copies of the TRAIN-fold samples to each
     fold's training set; a held-out sample's own copy (and its group's) never trains.
+
+    ``lda_shrinkage`` (``lda_knn`` only): ``None`` for the unregularised LDA, or a
+    float / ``"auto"`` for a shrinkage LDA (:func:`_make_lda`). A fold whose LDA fails
+    (a singular fit) falls back to standardised kNN, and a warning counts such folds.
     """
-    lda_cls = None
-    if method == "lda_knn":
-        try:
-            from sklearn.discriminant_analysis import (
-                LinearDiscriminantAnalysis as lda_cls,
-            )
-        except Exception:
-            lda_cls = None  # sklearn optional: per-fold code falls back to kNN
+    if method not in ("centroid", "knn", "lda_knn"):
+        raise ValueError(f"unknown method {method!r}")
     n = len(X)
-    idx = np.arange(n)
-    groups = np.asarray(groups) if groups is not None else None
+    folds = np.asarray(groups) if groups is not None else np.arange(n)
     preds = np.empty(n, dtype=y.dtype)
-    for i in range(n):
-        tr = (groups != groups[i]) if groups is not None else (idx != i)
+    fallbacks, n_folds = 0, 0
+    for g in np.unique(folds):
+        test = folds == g
+        tr = ~test
+        n_folds += 1
         Xtr, ytr = X[tr], y[tr]
         if X_aug is not None:
             Xtr, ytr = np.vstack([Xtr, X_aug[tr]]), np.concatenate([ytr, ytr])
         mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-9  # fit on train fold only
-        Xtr, xi = (Xtr - mu) / sd, (X[i] - mu) / sd
+        Xtr, Xte = (Xtr - mu) / sd, (X[test] - mu) / sd
         if method == "centroid":
             classes = np.unique(ytr)
             cents = np.stack([Xtr[ytr == c].mean(0) for c in classes])
-            preds[i] = classes[int(np.argmin(np.linalg.norm(cents - xi, axis=1)))]
-        elif method in ("knn", "lda_knn"):
-            if method == "lda_knn":
-                try:
-                    m = lda_cls()
-                    Xtr, xi = m.fit(Xtr, ytr).transform(Xtr), m.transform(xi[None])[0]
-                except Exception:
-                    pass  # singular fold: fall back to standardized kNN
-            d = np.linalg.norm(Xtr - xi, axis=1)
-            nn = np.argsort(d)[:k]
-            vals, cnts = np.unique(ytr[nn], return_counts=True)
-            preds[i] = vals[int(np.argmax(cnts))]
+            pred = [
+                classes[int(np.argmin(np.linalg.norm(cents - xi, axis=1)))]
+                for xi in Xte
+            ]
         else:
-            raise ValueError(f"unknown method {method!r}")
+            if method == "lda_knn":
+                m = _make_lda(lda_shrinkage)
+                try:
+                    if m is None:
+                        raise ImportError("scikit-learn is not installed")
+                    Xtr, Xte = m.fit(Xtr, ytr).transform(Xtr), m.transform(Xte)
+                except Exception:
+                    fallbacks += 1  # singular fold: standardised kNN instead
+            pred = []
+            for xi in Xte:
+                nn = np.argsort(np.linalg.norm(Xtr - xi, axis=1))[:k]
+                vals, cnts = np.unique(ytr[nn], return_counts=True)
+                pred.append(vals[int(np.argmax(cnts))])
+        preds[test] = pred
+    if fallbacks:
+        warnings.warn(
+            f"LDA failed on {fallbacks} of {n_folds} folds; they used standardised kNN",
+            RuntimeWarning,
+            stacklevel=2,
+        )
     return preds
 
 
-def _bootstrap_ci(y_true, yp, classes, *, n_boot: int, seed: int, alpha: float = 0.05):
-    """Percentile bootstrap CIs for (top-1, balanced) accuracy over resampled items."""
+def _resample(n: int, rng, groups=None) -> np.ndarray:
+    """One bootstrap draw of item indices (with repeats).
+
+    Without ``groups`` the items are drawn independently. With ``groups`` whole
+    groups are drawn (a **cluster bootstrap**) and every item of a drawn group comes
+    with it: the right unit when items within a group are correlated, as demos cut
+    from one clip are.
+    """
+    if groups is None:
+        return rng.randint(0, n, n)
+    groups = np.asarray(groups)
+    _, inverse = np.unique(groups, return_inverse=True)
+    members = [np.flatnonzero(inverse == g) for g in range(inverse.max() + 1)]
+    drawn = rng.randint(0, len(members), len(members))
+    return np.concatenate([members[g] for g in drawn])
+
+
+def _top1_balanced(yt: np.ndarray, yp: np.ndarray, classes) -> tuple[float, float]:
+    """Top-1 and balanced accuracy (mean recall over the classes present in ``yt``)."""
+    recs = [(yp[yt == c] == c).mean() for c in classes if np.any(yt == c)]
+    return float((yt == yp).mean()), (float(np.mean(recs)) if recs else np.nan)
+
+
+def _percentile_ci(v, alpha: float = 0.05) -> list[float]:
+    v = np.asarray(v, dtype=float)
+    v = v[np.isfinite(v)]
+    if not len(v):
+        return [float("nan"), float("nan")]
+    return [
+        round(float(np.quantile(v, alpha / 2)), 3),
+        round(float(np.quantile(v, 1 - alpha / 2)), 3),
+    ]
+
+
+def _bootstrap_ci(
+    y_true, yp, classes, *, n_boot: int, seed: int, alpha: float = 0.05, groups=None
+):
+    """Percentile bootstrap CIs for (top-1, balanced) accuracy (cluster-wise with ``groups``)."""
     rng = np.random.RandomState(seed)
     n = len(y_true)
     t1, bal = np.empty(n_boot), np.empty(n_boot)
     for b in range(n_boot):
-        idx = rng.randint(0, n, n)
-        yt, yb = y_true[idx], yp[idx]
-        t1[b] = float((yt == yb).mean())
-        recs = [(yb[yt == c] == c).mean() for c in classes if np.any(yt == c)]
-        bal[b] = float(np.mean(recs)) if recs else np.nan
-
-    def ci(v):
-        v = v[np.isfinite(v)]
-        return (
-            [
-                round(float(np.quantile(v, alpha / 2)), 3),
-                round(float(np.quantile(v, 1 - alpha / 2)), 3),
-            ]
-            if len(v)
-            else [float("nan"), float("nan")]
-        )
-
-    return ci(t1), ci(bal)
+        idx = _resample(n, rng, groups)
+        t1[b], bal[b] = _top1_balanced(y_true[idx], yp[idx], classes)
+    return _percentile_ci(t1, alpha), _percentile_ci(bal, alpha)
 
 
-def classification_metrics(y_true, y_pred, *, n_boot: int = 0, seed: int = 0) -> dict:
+def classification_metrics(
+    y_true, y_pred, *, n_boot: int = 0, seed: int = 0, groups=None
+) -> dict:
     """Top-1, balanced (macro-recall), majority-class baseline, n_classes, n.
 
     Pass ``n_boot > 0`` to add 95% percentile-bootstrap confidence intervals
     (``top1_ci``/``balanced_ci``) — the rigor the review asked for, so small-n
     accuracy differences aren't over-read. Default ``n_boot=0`` is unchanged.
+
+    Pass ``groups`` (the source clip of each item) to resample whole clips instead of
+    single demos: demos cut from one clip are not independent, so the per-demo
+    bootstrap is too narrow. In a resample a class drawn twice counts once in the
+    balanced mean.
     """
     y_true = np.asarray(y_true)
     if len(y_true) == 0:  # empty dataset -> clean n=0 report (no crash / warnings)
@@ -355,8 +436,72 @@ def classification_metrics(y_true, y_pred, *, n_boot: int = 0, seed: int = 0) ->
     }
     if n_boot > 0:
         out["top1_ci"], out["balanced_ci"] = _bootstrap_ci(
-            y_true, yp, classes, n_boot=n_boot, seed=seed
+            y_true, yp, classes, n_boot=n_boot, seed=seed, groups=groups
         )
+    return out
+
+
+def per_class_metrics(y_true, y_pred) -> list[dict]:
+    """One row per true class: ``n``, ``recall``, and ``precision`` (``None`` if never predicted).
+
+    Sorted worst first (lowest recall, then most demos), so the classes a lever leaves
+    behind are at the top. A ``None`` prediction counts as a miss.
+    """
+    y_true = np.asarray(y_true)
+    yp = np.array([p if p is not None else -1 for p in y_pred])
+    rows = []
+    for c in np.unique(y_true):
+        mask, predicted = y_true == c, yp == c
+        rows.append(
+            {
+                "class": c.item() if hasattr(c, "item") else c,
+                "n": int(mask.sum()),
+                "recall": round(float((yp[mask] == c).mean()), 3),
+                "precision": (
+                    round(float((y_true[predicted] == c).mean()), 3)
+                    if predicted.any()
+                    else None
+                ),
+            }
+        )
+    return sorted(rows, key=lambda r: (r["recall"], -r["n"]))
+
+
+def paired_difference(
+    y_true, pred_a, pred_b, *, n_boot: int = 2000, seed: int = 0, groups=None
+) -> dict:
+    """Top-1 and balanced accuracy of A and B on the SAME items, and A − B with 95% CIs.
+
+    Each bootstrap draw resamples the items (or, with ``groups``, whole clips) once and
+    scores both arms on it, so the interval of the difference reflects the arms, not
+    which demos were drawn. An interval that straddles 0 means "not distinguishable at
+    this n". ``n_boot=0`` skips the intervals.
+    """
+    y_true = np.asarray(y_true)
+    if not (len(y_true) == len(pred_a) == len(pred_b)):
+        raise ValueError("paired predictions must cover the same items")
+    pa = np.array([p if p is not None else -1 for p in pred_a])
+    pb = np.array([p if p is not None else -1 for p in pred_b])
+    classes = np.unique(y_true)
+    a, b = _top1_balanced(y_true, pa, classes), _top1_balanced(y_true, pb, classes)
+    out = {
+        m: {
+            "a": round(a[i], 3),
+            "b": round(b[i], 3),
+            "difference": round(a[i] - b[i], 3),
+        }
+        for i, m in enumerate(("top1", "balanced"))
+    }
+    if n_boot > 0:
+        rng = np.random.RandomState(seed)
+        diffs = np.empty((n_boot, 2))
+        for k in range(n_boot):
+            idx = _resample(len(y_true), rng, groups)
+            ra = _top1_balanced(y_true[idx], pa[idx], classes)
+            rb = _top1_balanced(y_true[idx], pb[idx], classes)
+            diffs[k] = (ra[0] - rb[0], ra[1] - rb[1])
+        for i, m in enumerate(("top1", "balanced")):
+            out[m]["ci95"] = _percentile_ci(diffs[:, i])
     return out
 
 

@@ -312,3 +312,121 @@ def test_mirror_augmentation_never_trains_on_the_held_out_copy():
     y = np.arange(5)
     preds = loo_pooled_predict(X, y, method="knn", k=1, X_aug=X.copy())
     assert not (preds == y).any()
+
+
+# ---- #7 methodology: folds per group, cluster bootstrap, per-class, paired, shrinkage ----
+
+
+def _blobs(n_per=5, n_classes=3, dim=8, seed=0):
+    rng = np.random.RandomState(seed)
+    X = np.vstack([rng.randn(n_per, dim) + 3 * c for c in range(n_classes)])
+    return X, np.repeat(np.arange(n_classes), n_per)
+
+
+@pytest.mark.parametrize("method", ["centroid", "knn", "lda_knn"])
+def test_singleton_groups_equal_leave_one_out(method):
+    """Fitting once per group is the same leave-one-out when every group is one item."""
+    from kodokan.recognize import loo_pooled_predict
+
+    X, y = _blobs()
+    plain = loo_pooled_predict(X, y, method=method, k=1)
+    grouped = loo_pooled_predict(X, y, method=method, k=1, groups=np.arange(len(y)))
+    assert (plain == grouped).all()
+
+
+def test_held_out_group_never_trains():
+    """A group's twin rows must not find each other: each group is held out whole."""
+    from kodokan.recognize import loo_pooled_predict
+
+    rng = np.random.RandomState(1)
+    base = rng.randn(6, 5) * 10
+    X = np.repeat(base, 2, axis=0)  # each row twice, in its own group
+    y = np.repeat(np.arange(6), 2)  # each group its own class
+    groups = np.repeat(np.arange(6), 2)
+    assert (loo_pooled_predict(X, y, method="knn", k=1) == y).all()  # twins leak
+    held = loo_pooled_predict(X, y, method="knn", k=1, groups=groups)
+    assert not (held == y).any()  # the class exists only in the held-out group
+
+
+def test_lda_fallback_is_counted_in_a_warning():
+    from kodokan.recognize import loo_pooled_predict
+
+    X, y = _blobs(n_classes=2)
+    X[0, 0] = np.nan  # scikit-learn refuses NaN, in the fit and in the transform
+    with pytest.warns(RuntimeWarning, match="LDA failed on 2 of 2 folds"):
+        loo_pooled_predict(X, y, method="lda_knn", groups=y)
+
+
+@pytest.mark.parametrize("shrinkage", ["auto", 0.5])
+def test_shrinkage_lda_runs_where_features_outnumber_rows(shrinkage):
+    import warnings
+
+    from kodokan.recognize import loo_pooled_predict
+
+    X, y = _blobs(n_per=4, n_classes=3, dim=40)  # 40 features, 11 training rows
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)  # no fold may fall back
+        pred = loo_pooled_predict(X, y, method="lda_knn", k=1, lda_shrinkage=shrinkage)
+    assert (pred == y).mean() > 0.9
+
+
+def test_cluster_resample_draws_whole_groups():
+    from kodokan.recognize import _resample
+
+    groups = np.array(["a", "a", "a", "b", "c", "c"])
+    rng = np.random.RandomState(0)
+    for _ in range(20):
+        idx = _resample(len(groups), rng, groups)
+        drawn = groups[idx]
+        for g in set(drawn):  # a drawn group comes with all its members, as often
+            assert (drawn == g).sum() % (groups == g).sum() == 0
+
+
+def test_cluster_bootstrap_is_wider_on_correlated_items():
+    """Ten copies of each clip are one observation, not ten: the cluster CI says so."""
+    from kodokan.recognize import classification_metrics
+
+    rng = np.random.RandomState(0)
+    clip_correct = rng.rand(12) < 0.5
+    y = np.repeat(np.arange(12), 10)
+    pred = np.where(np.repeat(clip_correct, 10), y, -1)
+    per_demo = classification_metrics(y, pred, n_boot=500, seed=0)["top1_ci"]
+    per_clip = classification_metrics(y, pred, n_boot=500, seed=0, groups=y)["top1_ci"]
+    assert per_clip[1] - per_clip[0] > 2 * (per_demo[1] - per_demo[0])
+
+
+def test_per_class_metrics_worst_first():
+    from kodokan.recognize import per_class_metrics
+
+    y = np.array([0, 0, 1, 1, 2, 2])
+    pred = [0, 0, 0, None, 2, 1]
+    rows = per_class_metrics(y, pred)
+    assert [r["class"] for r in rows] == [1, 2, 0]
+    by = {r["class"]: r for r in rows}
+    assert by[0] == {"class": 0, "n": 2, "recall": 1.0, "precision": 0.667}
+    assert by[1]["recall"] == 0.0 and by[1]["precision"] == 0.0
+    assert by[2]["recall"] == 0.5 and by[2]["precision"] == 1.0
+
+
+def test_paired_difference_of_identical_arms_is_zero():
+    from kodokan.recognize import paired_difference
+
+    y = np.repeat(np.arange(5), 4)
+    pred = np.roll(y, 3)
+    out = paired_difference(y, pred, pred, n_boot=200, groups=y)
+    assert out["top1"]["difference"] == 0 and out["top1"]["ci95"] == [0.0, 0.0]
+    better = paired_difference(y, y, pred, n_boot=200)
+    assert better["top1"]["difference"] > 0 and better["top1"]["ci95"][0] > 0
+    assert "ci95" not in paired_difference(y, y, pred, n_boot=0)["balanced"]
+    with pytest.raises(ValueError):
+        paired_difference(y, y[:-1], pred)
+
+
+def test_symmetric_role_arm_ignores_who_is_tori():
+    from kodokan.recognize import ROLE_ARMS
+
+    rng = np.random.RandomState(0)
+    t, u = rng.randn(6), rng.randn(6)
+    sym = ROLE_ARMS["symmetric"]
+    assert np.allclose(sym(t, u), sym(u, t))
+    assert not np.allclose(ROLE_ARMS["ordered"](t, u), ROLE_ARMS["ordered"](u, t))
