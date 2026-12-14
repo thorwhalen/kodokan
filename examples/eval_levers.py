@@ -18,6 +18,13 @@ Usage::
 
     PYTHONPATH=<repo> python examples/eval_levers.py --n-boot 1000 --markdown
     PYTHONPATH=<repo> python examples/eval_levers.py --protocols cross --arms base mirror
+    PYTHONPATH=<repo> nice python examples/eval_levers.py --protocols cross \
+        --arms shrink_mirror sym_shrink_mirror sym_shrink sym_mirror --n-perm 199 --markdown
+
+``--n-perm`` adds a permutation null to the cross protocol: the technique labels are
+permuted clip by clip within each source, every arm asked for is refit, and each arm's
+top-1 is compared with the maximum over the arms in each permutation. That p pays for
+having picked the best of several arms; the arm's own p does not.
 
 Data already on disk only (``KODOKAN_DATA_DIR`` or ``~/kodokan_data``); nothing is
 downloaded or written.
@@ -43,6 +50,7 @@ from kodokan.recognize import (
     loo_pooled_predict,
     mirror_feature,
     no_signal_level,
+    permute_clip_labels,
     time_warp_feature,
     TIME_WARPS,
     paired_difference,
@@ -179,6 +187,71 @@ def _fmt(m: dict, key: str) -> str:
     return f"{m[key]:.3f}" + (f" [{ci[0]:.3f}, {ci[1]:.3f}]" if ci else "")
 
 
+def max_over_arms_null(
+    demos, y, groups, strata, arms, *, n_perm: int, seed: int = 0, k: int = 3
+) -> list[dict]:
+    """Per permutation, every arm's top-1 on clip-permuted labels (within sources).
+
+    The labels are permuted clip by clip within each source
+    (:func:`kodokan.recognize.permute_clip_labels`), every arm refit, and its top-1
+    kept. The max over arms per permutation is the null for the best arm, so ranking
+    many arms is paid for (Westfall-Young's max-T)."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n_perm):
+        ys = permute_clip_labels(y, groups, rng, strata=strata)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # fold fallbacks; counted in the observed rows
+            out.append(
+                {a: float(np.mean(predict(ARMS[a], demos, ys, groups, True, k=k) == ys)) for a in arms}
+            )
+    return out
+
+
+def summarise_null(observed: dict, null: list[dict]) -> dict:
+    """Each arm's p against the max-over-arms null (corrected) and its own (uncorrected)."""
+    n = len(null)
+    maxima = [max(r.values()) for r in null]
+    arms = {
+        a: {
+            "top1": obs,
+            "p_max_over_arms": (1 + sum(m >= obs for m in maxima)) / (1 + n),
+            "p_own": (1 + sum(r[a] >= obs for r in null)) / (1 + n),
+            "null_own_median_max": [round(float(np.median([r[a] for r in null])), 4), round(max(r[a] for r in null), 4)],
+        }
+        for a, obs in observed.items()
+    }
+    return {
+        "n_perm": n,
+        "p_floor": round(1 / (1 + n), 4),
+        "null_max_over_arms_median_q95_max": [
+            round(float(np.median(maxima)), 4),
+            round(float(np.quantile(maxima, 0.95)), 4),
+            round(max(maxima), 4),
+        ],
+        "arms": arms,
+    }
+
+
+def null_markdown(nulls: list[dict]) -> str:
+    out = [
+        "| protocol | arm | top-1 | own null (median, max) | p own | p max-over-arms |",
+        "|---|---|---|---|---|---|",
+    ]
+    for nl in nulls:
+        floor = nl["p_floor"]
+        fmt = lambda p: f"<={p:.3g}" if p <= floor + 1e-12 else f"{p:.3g}"  # noqa: E731
+        for arm, a in sorted(nl["arms"].items(), key=lambda kv: -kv[1]["top1"]):
+            md, mx = a["null_own_median_max"]
+            out.append(
+                f"| {nl['protocol']} | {arm} | {a['top1']:.3f} | {md:.3f}, {mx:.3f} | "
+                f"{fmt(a['p_own'])} | {fmt(a['p_max_over_arms'])} |"
+            )
+        q = nl["null_max_over_arms_median_q95_max"]
+        out.append(f"\n{nl['n_perm']} permutations; max over arms: median {q[0]:.3f}, 95th percentile {q[1]:.3f}, max {q[2]:.3f}.")
+    return "\n".join(out)
+
+
 def markdown(rows: list[dict]) -> str:
     out = [
         "| protocol | arm | top-1 [95% CI] | balanced [95% CI] | top-1 vs base [95% CI] |",
@@ -202,11 +275,18 @@ def main():
     ap.add_argument("--n-boot", type=int, default=1000, help="cluster-bootstrap resamples (0 skips)")
     ap.add_argument("--k", type=int, default=3, help="neighbours for the kNN arms")
     ap.add_argument("--markdown", action="store_true", help="end with a markdown table")
+    ap.add_argument(
+        "--n-perm",
+        type=int,
+        default=0,
+        help="cross protocol: label permutations for a max-over-arms null (0 skips; 199: p floor 0.005)",
+    )
+    ap.add_argument("--seed", type=int, default=0, help="seed of the permutation null")
     args = ap.parse_args()
 
     demos, dropped = load_demos()
     arms = ["base"] + [a for a in args.arms if a != "base"]
-    rows = []
+    rows, nulls = [], []
     for name, kept, y, hold_out in protocol_sets(demos, args.protocols):
         groups = np.array([d.vid for d in kept])
         base_pred = None
@@ -248,8 +328,18 @@ def main():
             }
             rows.append(row)
             print(json.dumps(row), flush=True)
+        if hold_out and args.n_perm:
+            strata = np.array([d.source for d in kept])
+            observed = {r["arm"]: r["top1"] for r in rows if r["protocol"] == name}
+            null = max_over_arms_null(
+                kept, y, groups, strata, arms, n_perm=args.n_perm, seed=args.seed, k=args.k
+            )
+            nulls.append({"protocol": name, **summarise_null(observed, null)})
+            print(json.dumps(nulls[-1]), flush=True)
     if args.markdown:
         print(markdown(rows), file=sys.stderr)
+        if nulls:
+            print("\n" + null_markdown(nulls), file=sys.stderr)
 
 
 if __name__ == "__main__":

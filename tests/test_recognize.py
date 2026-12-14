@@ -554,3 +554,26 @@ def test_source_of_finds_the_clips_folder_without_creating_any(tmp_path, monkeyp
     (tmp_path / "clips_efficient_judo" / "Uchi mata (abc).mp4").touch()
     assert acquire.source_of("abc", {}) == "efficient_judo"
     assert not (tmp_path / "clips_other").exists()
+
+def test_augmented_copies_do_not_change_the_knn_vote():
+    """An exact copy of every training sample must not shift the vote (#7)."""
+    from kodokan.recognize import loo_pooled_predict
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(30, 4))
+    y = np.array(list("abc") * 10)
+    plain = loo_pooled_predict(X, y, method="knn", k=3)
+    doubled = loo_pooled_predict(X, y, method="knn", k=3, X_aug=X.copy())
+    assert plain.tolist() == doubled.tolist()
+
+
+def test_permuted_clip_labels_stay_within_their_stratum():
+    from kodokan.recognize import permute_clip_labels
+
+    y = np.array(["a", "a", "b", "c", "d", "d"])
+    groups = np.array([0, 0, 1, 2, 3, 3])
+    strata = np.array(["s", "s", "s", "t", "t", "t"])
+    for seed in range(20):
+        out = permute_clip_labels(y, groups, np.random.default_rng(seed), strata=strata)
+        assert out[0] == out[1] and out[4] == out[5]
+        assert set(out[:3]) <= {"a", "b"} and set(out[3:]) <= {"c", "d"}

@@ -46,6 +46,7 @@ from kodokan.recognize import (
     held_out_learnable,
     loo_pooled_predict,
     no_signal_level,
+    permute_clip_labels,
     similarity_from_confusion,
 )
 
@@ -85,19 +86,6 @@ def agreement(model_sim: dict, pose_sim: dict, keys, *, top: int = 3) -> dict:
     }
 
 
-def _shuffled(y, groups, strata, rng):
-    """The labels with whole clips' techniques permuted among the clips of each stratum
-    (a source), so each technique keeps its number of clips per source."""
-    clips = list(dict.fromkeys(groups.tolist()))
-    label_of = {g: y[groups == g][0] for g in clips}
-    stratum_of = {g: strata[groups == g][0] for g in clips}
-    new = {}
-    for stratum in dict.fromkeys(stratum_of.values()):
-        members = [g for g in clips if stratum_of[g] == stratum]
-        new.update(zip(members, rng.permutation([label_of[g] for g in members])))
-    return np.array([new[g] for g in groups.tolist()])
-
-
 def run_arm(name, X, X_mirror, y, groups, sources, *, n_perm, n_boot, seed, k):
     shrinkage, mirror = ARMS[name]
 
@@ -128,7 +116,7 @@ def run_arm(name, X, X_mirror, y, groups, sources, *, n_perm, n_boot, seed, k):
     rng = np.random.default_rng(seed)
     null = []
     for _ in range(n_perm):
-        ys = _shuffled(y, groups, sources, rng)
+        ys = permute_clip_labels(y, groups, rng, strata=sources)
         null.append(agree(ys, predict(ys)))
 
     def p_value(stat):

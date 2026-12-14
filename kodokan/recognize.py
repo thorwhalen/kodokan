@@ -316,6 +316,60 @@ def _make_lda(shrinkage):
     return LinearDiscriminantAnalysis(solver="eigen", shrinkage=shrinkage)
 
 
+def permute_clip_labels(y, groups, rng, *, strata=None) -> np.ndarray:
+    """``y`` with whole clips' labels permuted, for a permutation null.
+
+    Every sample of a group (clip) keeps one label, and the clips' labels are shuffled
+    among the clips of the same stratum (e.g. the source), so each label keeps its
+    number of clips per stratum. Assumes one label per group.
+
+    >>> rng = np.random.default_rng(0)
+    >>> y = np.array(["a", "a", "b", "c"]); g = np.array([0, 0, 1, 2])
+    >>> out = permute_clip_labels(y, g, rng)
+    >>> bool(out[0] == out[1]), sorted(set(out.tolist())) == ["a", "b", "c"]
+    (True, True)
+    """
+    y, groups = np.asarray(y), np.asarray(groups)
+    strata = np.zeros(len(y), dtype=int) if strata is None else np.asarray(strata)
+    clips = list(dict.fromkeys(groups.tolist()))
+    first = {g: int(np.flatnonzero(groups == g)[0]) for g in clips}
+    new = {}
+    for stratum in dict.fromkeys(strata[first[g]] for g in clips):
+        members = [g for g in clips if strata[first[g]] == stratum]
+        new.update(zip(members, rng.permutation([y[first[g]] for g in members])))
+    return np.array([new[g] for g in groups.tolist()], dtype=y.dtype)
+
+
+def knn_vote(distances, labels, *, k: int = 3, sources=None):
+    """The label voted by the ``k`` nearest neighbours, one vote per source sample.
+
+    ``sources[i]`` names the sample row ``i`` was made from (an augmented copy shares its
+    original's): only each source's nearest row votes, so copies do not stack votes or
+    shrink the effective ``k``. A tie goes to the tied label whose voter is nearest
+    (not to the label that sorts first).
+
+    >>> d, y = [0.1, 0.2, 0.3, 0.4], ["b", "a", "a", "b"]
+    >>> knn_vote(d, y, k=2)  # one vote each: the nearest wins the tie
+    'b'
+    >>> knn_vote(d, y, k=3, sources=[0, 0, 1, 2])  # rows 0 and 1 are one source
+    'b'
+    """
+    distances, labels = np.asarray(distances), np.asarray(labels)
+    sources = np.arange(len(labels)) if sources is None else np.asarray(sources)
+    votes: dict = {}  # label -> [count, rank of its nearest voter]
+    seen: set = set()
+    for rank, i in enumerate(np.argsort(distances, kind="stable")):
+        if sources[i] in seen:
+            continue
+        seen.add(sources[i])
+        count_rank = votes.setdefault(labels[i].item(), [0, rank])
+        count_rank[0] += 1
+        if len(seen) == k:
+            break
+    label = min(votes, key=lambda lab: (-votes[lab][0], votes[lab][1]))
+    return label
+
+
 def loo_pooled_predict(
     X: np.ndarray,
     y: np.ndarray,
@@ -341,6 +395,10 @@ def loo_pooled_predict(
     ``lda_shrinkage`` (``lda_knn`` only): ``None`` for the unregularised LDA, or a
     float / ``"auto"`` for a shrinkage LDA (:func:`_make_lda`). A fold whose LDA fails
     (a singular fit) falls back to standardised kNN, and a warning counts such folds.
+
+    The kNN step (:func:`knn_vote`) takes the ``k`` nearest *source* samples: an
+    augmented copy and its original are one voter, so augmentation does not change the
+    effective ``k``. A tied vote goes to the tied label with the nearest neighbour.
     """
     if method not in ("centroid", "knn", "lda_knn"):
         raise ValueError(f"unknown method {method!r}")
@@ -364,9 +422,11 @@ def loo_pooled_predict(
             )
         n_folds += 1
         Xtr, ytr = X[tr], y[tr]
+        src = np.flatnonzero(tr)  # the source sample of each training row
         if aug is not None:
             Xtr = np.vstack([Xtr, *aug[:, tr]])
             ytr = np.concatenate([ytr] * (1 + len(aug)))
+            src = np.tile(src, 1 + len(aug))
         mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-9  # fit on train fold only
         Xtr, Xte = (Xtr - mu) / sd, (X[test] - mu) / sd
         if method == "centroid":
@@ -385,11 +445,10 @@ def loo_pooled_predict(
                     Xtr, Xte = m.fit(Xtr, ytr).transform(Xtr), m.transform(Xte)
                 except Exception:
                     fallbacks += 1  # singular fold: standardised kNN instead
-            pred = []
-            for xi in Xte:
-                nn = np.argsort(np.linalg.norm(Xtr - xi, axis=1))[:k]
-                vals, cnts = np.unique(ytr[nn], return_counts=True)
-                pred.append(vals[int(np.argmax(cnts))])
+            pred = [
+                knn_vote(np.linalg.norm(Xtr - xi, axis=1), ytr, k=k, sources=src)
+                for xi in Xte
+            ]
         preds[test] = pred
     if fallbacks:
         warnings.warn(
