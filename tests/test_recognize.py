@@ -543,3 +543,14 @@ def test_source_of_prefers_the_record_and_falls_back_to_unknown(tmp_path, monkey
     monkeypatch.setattr(acquire, "SOURCES", {})
     assert acquire.source_of("abc", {"source": "efficient_judo"}) == "efficient_judo"
     assert acquire.source_of("abc", {}) == "unknown"
+
+
+def test_source_of_finds_the_clips_folder_without_creating_any(tmp_path, monkeypatch):
+    from kodokan import acquire
+
+    monkeypatch.setenv("KODOKAN_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(acquire, "SOURCES", {"efficient_judo": None, "other": None})
+    (tmp_path / "clips_efficient_judo").mkdir()
+    (tmp_path / "clips_efficient_judo" / "Uchi mata (abc).mp4").touch()
+    assert acquire.source_of("abc", {}) == "efficient_judo"
+    assert not (tmp_path / "clips_other").exists()
