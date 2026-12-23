@@ -22,8 +22,8 @@ catalog.json are unchanged. ``--restyle`` re-renders clips the manifest already 
 A clip counts as stylized only when the manifest records it with the current head cover AND the
 live file's sha256 matches the hash recorded when it was stylized — so a clip the cutter re-cut
 plain (``--force``, or a deleted-and-regenerated file) is detected and re-stylized, never shipped
-with real faces. ``covered_whole`` in the manifest is the share of a clip's frames that show both
-judoka blurred whole: look at it on a few clips before a full run.
+with real faces. ``covered_whole`` in the manifest is the share of a clip's frames with
+fewer than two heads placed, where whoever is shown is blurred whole: look at it on a few clips before a full run.
 
   --check          exit 1 (listing them) if any catalog clip is not verifiably stylized —
                    run it before pushing clips to the server
@@ -221,12 +221,13 @@ def _read(path):
     return frames, fps
 
 
-def _blur_bands(comp, bands, h, w):
-    """Feathered strong blur over the given float mask region."""
+def _blur_bands(comp, bands, h, w, faces=()):
+    """Feathered strong blur over the given float mask region, stronger for large ``faces``."""
     if bands.max() <= 0:
         return comp
     m = cv2.GaussianBlur(bands, (0, 0), 4)[..., None]
-    k = max(9, int(min(h, w) * 0.05) | 1)
+    widest = max((x1 - x0 for x0, _, x1, _ in faces), default=0)
+    k = max(9, int(max(min(h, w) * 0.05, widest * 0.6)) | 1)
     return (comp * (1 - m) + cv2.GaussianBlur(comp, (k, k), 0) * m).astype(np.uint8)
 
 
@@ -269,7 +270,7 @@ def process_clip(models, src_video, start, dur, out_path, mode="animegan"):
     slot_cache = {}  # slot -> (anime_bgr_tile, age)
     pm, insts = None, []
     faces, hold = [], 0
-    n_whole = 0  # frames that show both judoka blurred whole
+    n_whole = 0  # frames with fewer heads placed than people, blurred whole
     for fi, f in enumerate(frames):
         if pm is None or fi % SEG_EVERY == 0:
             union, insts = _person_instances(f, seg)
@@ -311,7 +312,7 @@ def process_clip(models, src_video, start, dur, out_path, mode="animegan"):
             comp[cy0:cy1, cx0:cx1] = (a * m + comp[cy0:cy1, cx0:cx1] * (1 - m)).astype(np.uint8)
             anime_cov = np.maximum(anime_cov, ell)
         if BLUR_ANIME_FACES:  # optional soft blur ON TOP of the anime face (privacy > residual id leak)
-            comp = _blur_bands(comp, anime_cov, h, w)
+            comp = _blur_bands(comp, anime_cov, h, w, faces)
         proc.stdin.write(np.ascontiguousarray(comp).tobytes())
     proc.stdin.close()
     proc.wait()
@@ -347,7 +348,7 @@ def main():
     vindex = _index_videos()
     catalog = fc.build_catalog()
     # Category decides the face treatment: nage-waza (has a category) → AnimeGAN cartoon face;
-    # katame-waza pins (no category, overlapping heads) → guaranteed head-band blur.
+    # katame-waza pins (no category, overlapping heads) → head blur.
     throws = json.loads((APP_DIR / "data" / "throws.json").read_text())["throws"]
     def mode_for(key):
         return "animegan" if (throws.get(key, {}).get("category") or "").strip() else "blur"

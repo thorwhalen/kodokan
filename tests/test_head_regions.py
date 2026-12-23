@@ -194,6 +194,20 @@ def test_a_head_beside_a_raised_arm_is_covered_when_its_keypoints_are_off(hr):
     assert cover(hr, fig).mask[fig.head].all()
 
 
+@pytest.mark.parametrize("lean", [0.3, 0.4, 0.5])
+@pytest.mark.parametrize("off", [(25, 0), (0, -20), (-18, -18)])
+def test_the_head_of_a_body_that_leans_to_the_camera(hr, lean, off):
+    """The spine looks short, and the head is as near to the neck in the picture."""
+    fig = Figure()
+    hips = fig.pose[[11, 12], 1].mean()
+    fig.pose[:, 1] = hips + (fig.pose[:, 1] - hips) * lean
+    at = fig.pose[0, :2] + (0, -2)
+    fig = bent(fig, at)
+    fig.pose[7:11, :2] = fig.pose[[5, 6, 5, 6], :2] + (0, 8)  # arms folded
+    fig.pose[:5, :2] += np.array(off) * 1.5
+    assert cover(hr, fig).mask[disc(at, HEAD_R * 1.5)].mean() > 0.98
+
+
 def bent(fig, to):
     """``fig`` with its head on ``to`` instead, and the keypoints where they were."""
     fig.mask &= ~fig.head
@@ -233,6 +247,31 @@ def test_one_body_with_two_heads_is_one_person(hr):
     c = cover(hr, poses=[fig.pose, again.pose], masks=[fig.mask], n_people=2)
     assert c.n_heads == 1
     assert c.mask[fig.mask].all()
+
+
+def test_the_same_shoulders_are_one_person_whatever_the_hips(hr):
+    tori, uke = Figure(at=(300, 240)), Figure(at=(330, 240), turn=90)
+    again = tori.pose.copy()
+    again[11:] = uke.pose[11:]
+    again[:5, 0] += 15 * 1.5
+    c = cover(hr, poses=[tori.pose, again], masks=[tori.mask | uke.mask], n_people=2)
+    assert c.n_heads == 1
+    assert c.mask[uke.head].all()
+
+
+def test_the_same_hips_can_be_two_people(hr):
+    """As in a hip throw."""
+    c = cover(hr, Figure(), Figure(turn=90))
+    assert c.n_heads == 2
+
+
+def test_a_mask_with_only_some_of_the_keypoints_is_not_explained(hr):
+    """Somebody lying across the legs of a person who stands."""
+    seen = Figure()
+    ys, _ = np.mgrid[: SHAPE[0], : SHAPE[1]]
+    across = seen.mask & (ys > 290)
+    c = cover(hr, seen, masks=[seen.mask, across], n_people=1)
+    assert c.mask[across].all()
 
 
 def test_a_pose_beside_every_mask_is_not_one_of_the_people(hr):
@@ -583,3 +622,14 @@ def test_the_manifest_records_how_a_clip_was_made(gsc, tmp_path, monkeypatch):
     ((name, rec),) = manifest["clips"].items()
     assert (rec["head_cover"], rec["covered_whole"]) == (gsc.HEAD_COVER, 0.25)
     assert gsc._is_stylized(manifest, name)
+
+
+def test_the_blur_on_a_cartoon_face_grows_with_the_face(gsc):
+    ys, xs = np.mgrid[: SHAPE[0], : SHAPE[1]]
+    left = {}
+    for width in (40, 240):
+        stripes = np.repeat((((xs * 8 // width) % 2) * 200 + 20).astype(np.uint8)[..., None], 3, 2)
+        face = (400 - width // 2, 240 - width // 2, 400 + width // 2, 240 + width // 2)
+        out = gsc._blur_bands(stripes, np.ones(SHAPE, np.float32), *SHAPE, [face])
+        left[width] = detail(out, disc((400, 240), width // 3))
+    assert left[240] < 25 and left[40] < 40
