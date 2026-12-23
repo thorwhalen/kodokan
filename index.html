@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=78cc6f98"></script>
+    <script src="_static/documentation_options.js?v=dcb4eb81"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.44" />
+  <meta name="docsearch:version" content="0.0.45" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -535,7 +535,7 @@ which is licensed AGPL-3.0-or-later.</strong> <code class="docutils literal notr
 <p>See <a class="reference external" href="https://github.com/thorwhalen/kodokan/blob/HEAD/misc/docs/dataset.md"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">misc/docs/dataset.md</span></code></span></a>.</p>
 </section>
 <section id="status-honest-limits">
-<span id="status--honest-limits"></span><h2>Status &amp; honest limits<a class="headerlink" href="#status-honest-limits" title="Link to this heading">#</a></h2>
+<h2>Status &amp; honest limits<a class="headerlink" href="#status-honest-limits" title="Link to this heading">#</a></h2>
 <p>Works well: acquisition, tracked two-person pose, demo segmentation, the dol stores, visualization, and same-technique demo comparison (joint-angle DTW is speed-invariant) with interpretable per-joint/per-phase feedback.</p>
 <p>Does <strong>not</strong> work yet — and this is <em>measured, not assumed</em>: <strong>technique recognition / cross-demo scoring</strong>. A feature bake-off (<a class="reference external" href="https://github.com/thorwhalen/kodokan/blob/HEAD/misc/docs/feature-bakeoff.md"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">misc/docs/feature-bakeoff.md</span></code></span></a>) shows every 2D descriptor <em>and</em> MediaPipe 3D joint angles sit at chance (separation AUC ≈ 0.49–0.56). The blockers are noisy monocular 3D under grappling occlusion, tori/uke role inconsistency, and the weakness of hand-crafted angle-DTW for few examples — not viewpoint alone. Recognition needs a <strong>learned</strong> skeleton representation (few-shot JEANIE, or trained PoseC3D/CTR-GCN) and/or cleaner multi-person 3D with role-consistent features. The eval harness (<code class="docutils literal notranslate"><span class="pre">examples/eval_features*.py</span></code>) is ready to validate those.</p>
 </section>
@@ -548,7 +548,7 @@ python<span class="w"> </span>-m<span class="w"> </span>kodokan.competitions<spa
 </div>
 </section>
 <section id="background-rationale">
-<span id="background--rationale"></span><h2>Background &amp; rationale<a class="headerlink" href="#background-rationale" title="Link to this heading">#</a></h2>
+<h2>Background &amp; rationale<a class="headerlink" href="#background-rationale" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="reference external" href="https://github.com/thorwhalen/kodokan/blob/HEAD/misc/docs/research-architecture.md"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">misc/docs/research-architecture.md</span></code></span></a> — cited tools/architecture research (75 refs).</p></li>
 <li><p><a class="reference external" href="https://github.com/thorwhalen/kodokan/blob/HEAD/misc/docs/dataset.md"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">misc/docs/dataset.md</span></code></span></a> — dataset card.</p></li>
@@ -560,7 +560,7 @@ python<span class="w"> </span>-m<span class="w"> </span>kodokan.competitions<spa
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-14 20:47 UTC from <a href="https://github.com/thorwhalen/kodokan/commit/1df4199e200b9494dfde6a2a7b72421832bc5c4b">1df4199</a> (main) · kodokan 0.0.44 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 16:21 UTC from <a href="https://github.com/thorwhalen/kodokan/commit/84cb19299eda727c59232d0cf8739440376609df">84cb192</a> (main) · kodokan 0.0.45 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
