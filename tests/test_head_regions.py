@@ -38,9 +38,12 @@ def disc(at, r, shape=SHAPE):
 
 
 class Figure:
-    """A drawn person: its mask, its keypoints and where its head really is."""
+    """A drawn person: its mask, its keypoints and where its head really is.
 
-    def __init__(self, *, at=(427, 240), head_at=None, scale=1.5, turn=0, conf=0.9):
+    ``off`` moves the head keypoints away from the head, in centimetres.
+    """
+
+    def __init__(self, *, at=(427, 240), head_at=None, scale=1.5, turn=0, conf=0.9, off=(0, 0)):
         a = np.deg2rad(turn)
         rot = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
 
@@ -51,6 +54,7 @@ class Figure:
             return np.asarray(p, float) @ rot.T * scale + at
 
         pts = put(BODY)
+        pts[:5] += np.asarray(off, float) @ rot.T * scale
         self.pose = np.c_[pts, np.full(17, conf)]
         self.head = disc(put(HEAD), HEAD_R * scale)
         assert self.head.any(), "the head must be in the picture"
@@ -178,6 +182,107 @@ def test_what_is_drawn_beyond_the_masks_is_covered_too(hr):
     assert c.mask[extra].all()
 
 
+@pytest.mark.parametrize("off", [(28, 0), (0, -20), (20, 20), (-30, 0)])
+def test_the_head_is_covered_when_its_keypoints_lie_beside_it(hr, off):
+    fig = Figure(off=off)
+    assert cover(hr, fig).mask[fig.head].all()
+
+
+def test_a_head_beside_a_raised_arm_is_covered_when_its_keypoints_are_off(hr):
+    fig = Figure(off=(-25, 0))
+    fig.pose[[8, 10], :2] = fig.pose[6, :2] + [[-20, -30], [-25, -70]]  # the arm crosses the head
+    assert cover(hr, fig).mask[fig.head].all()
+
+
+def bent(fig, to):
+    """``fig`` with its head on ``to`` instead, and the keypoints where they were."""
+    fig.mask &= ~fig.head
+    fig.head = disc(to, HEAD_R * 1.5)
+    fig.mask |= fig.head
+    return fig
+
+
+def test_one_person_does_not_explain_another(hr):
+    """A head on somebody else's torso, whose own keypoints do not lead to it."""
+    tori = Figure(at=(300, 240))
+    uke = bent(Figure(at=(440, 240), turn=270), tori.torso_at)
+    tori.mask &= ~uke.head
+    c = cover(hr, tori, uke)
+    assert c.n_heads == 2
+    assert c.mask[uke.head].all()
+
+
+def test_a_mask_of_nobody_known_is_covered_where_it_lies_on_a_torso(hr):
+    seen = Figure()
+    other = disc(seen.torso_at, 15)
+    c = cover(hr, seen, masks=[seen.mask, other], n_people=1)
+    assert c.mask[other].all()
+
+
+def test_a_small_bystander_is_not_one_of_the_people(hr):
+    tori, uke = Figure(at=(300, 240)), Figure(at=(330, 240), turn=90)
+    spectator = Figure(at=(780, 60), scale=0.5)
+    c = cover(hr, poses=[tori.pose, spectator.pose], n_people=2,
+              masks=[tori.mask | uke.mask, spectator.mask])
+    assert c.n_heads == 1
+    assert c.mask[uke.head].all()
+
+
+def test_one_body_with_two_heads_is_one_person(hr):
+    fig, again = Figure(), Figure(off=(18, 0))
+    c = cover(hr, poses=[fig.pose, again.pose], masks=[fig.mask], n_people=2)
+    assert c.n_heads == 1
+    assert c.mask[fig.mask].all()
+
+
+def test_a_pose_beside_every_mask_is_not_one_of_the_people(hr):
+    fig, ghost = Figure(at=(200, 240)), Figure(at=(600, 240))
+    c = cover(hr, poses=[fig.pose, ghost.pose], masks=[fig.mask], n_people=2)
+    assert c.n_heads == 1
+    assert c.mask[fig.mask].all()
+
+
+def test_a_third_mask_around_both_people_does_not_hide_them(hr):
+    figs = [Figure(at=(200, 240)), Figure(at=(600, 240))]
+    masks = [f.mask for f in figs]
+    c = cover(hr, *figs, masks=[*masks, masks[0] | masks[1]])
+    for f in figs:
+        assert c.mask[f.head].all()
+        assert (f.mask & ~c.mask).sum() > 0.4 * f.mask.sum()
+
+
+def test_only_what_lies_close_to_the_bones_shows(hr):
+    fig = Figure()
+    c = hr.head_cover([np.ones(SHAPE, bool)], [fig.pose], [], shape=SHAPE, n_people=1)
+    for beside in ((52, -20), (-52, -20), (32, 40), (-32, 40)):  # centimetres from the hips
+        assert c.mask[disc(np.array(beside) * 1.5 + (427, 240), 3)].all()
+
+
+def test_a_doubtful_head_adds_a_region_of_its_own(hr):
+    fig = Figure(conf=0.3)
+    c = cover(hr, poses=[fig.pose], masks=[], n_people=1)
+    assert c.mask[fig.head].all()
+
+
+def test_without_head_keypoints_the_place_around_the_neck_is_hidden(hr):
+    fig = Figure()
+    fig.pose[:5, 2] = 0
+    c = cover(hr, poses=[fig.pose], masks=[], n_people=1)
+    assert c.mask[fig.head].all()
+
+
+def test_a_face_box_hides_the_head_around_it(hr):
+    c = cover(hr, poses=[], masks=[], faces=[(90, 85, 110, 115)], n_people=1)
+    assert c.mask[disc((100, 100), 24)].all()
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_a_place_that_is_no_number_is_no_place(hr, bad):
+    fig = Figure()
+    fig.pose[:5, 0] = bad  # and the confidence says 0.9
+    assert cover(hr, fig).mask[fig.mask].all()
+
+
 # --------------------------------------------------------------------------- #
 # through the clip maker, with drawn frames and stand-ins for the models
 # --------------------------------------------------------------------------- #
@@ -233,7 +338,12 @@ class FakeDetector:
 
 
 class FakeAnime:
-    """Stands for the cartoon model: a flat grey tile."""
+    """Stands for the cartoon model: a white tile, or black and white ``stripes``."""
+
+    def __init__(self, stripes=False):
+        self.tile = np.ones((1, 3, 512, 512), np.float32)
+        if stripes:
+            self.tile[..., (np.arange(512) // 64) % 2 == 0] = -1
 
     def get_inputs(self):
         return [self]
@@ -241,12 +351,13 @@ class FakeAnime:
     name = "x"
 
     def run(self, _, feed):
-        return [np.zeros((1, 3, 512, 512), np.float32)]
+        return [self.tile]
 
 
 def render(gsc, monkeypatch, models, frame, mode):
-    """The frames ``process_clip`` writes for two copies of ``frame``."""
+    """The frames ``process_clip`` writes for two copies of ``frame``, or for a list of frames."""
     written = []
+    frames = frame if isinstance(frame, list) else [frame, frame]
 
     class Pipe:
         stdin = property(lambda self: self)
@@ -264,9 +375,9 @@ def render(gsc, monkeypatch, models, frame, mode):
     monkeypatch.setattr(gsc.subprocess, "run", lambda *a, **k: None)
     monkeypatch.setattr(gsc.subprocess, "Popen", Pipe)
     monkeypatch.setattr(gsc.os, "remove", lambda p: None)
-    monkeypatch.setattr(gsc, "_read", lambda p: ([frame.copy(), frame.copy()], 25.0))
-    assert gsc.process_clip(models, "in.mp4", 0, 1, "out.mp4", mode)
-    return [np.frombuffer(b, np.uint8).reshape(frame.shape) for b in written]
+    monkeypatch.setattr(gsc, "_read", lambda p: ([f.copy() for f in frames], 25.0))
+    render.made = gsc.process_clip(models, "in.mp4", 0, 1, "out.mp4", mode)
+    return [np.frombuffer(b, np.uint8).reshape(frames[0].shape) for b in written]
 
 
 def textured_frame():
@@ -341,3 +452,134 @@ def test_a_clip_made_with_another_head_cover_is_made_again(gsc, tmp_path, monkey
     assert not gsc._is_stylized({"clips": {"a.mp4": rec}}, "a.mp4")
     rec["head_cover"] = gsc.HEAD_COVER
     assert gsc._is_stylized({"clips": {"a.mp4": rec}}, "a.mp4")
+
+
+def both(gsc, monkeypatch, mode, *, poses=None, masks=None, faces=(), stripes=False):
+    """Two standing people through the clip maker, and the first frame it writes."""
+    figs = [Figure(at=(x, 260)) for x in (230, 620)]
+    models = (FakeSeg([f.mask for f in figs] if masks is None else masks(figs)),
+              FakeAnime(stripes),
+              # the boxes lie in the frame as it is, not in its quarter turns
+              FakeDetector(lambda fr: [FakeFace(*b) for b in faces] if fr.shape[1] == SHAPE[1]
+                           and fr[0, 0, 0] == 20 and fr[0, -1, 0] != 20 else []),
+              lambda frame: np.array([f.pose for f in figs] if poses is None else poses(figs)))
+    return figs, render(gsc, monkeypatch, models, textured_frame(), mode)[0]
+
+
+def face_box(fig, half=11):
+    x, y = fig.pose[0, :2].astype(int)
+    return (x - half, y - half, x + half, y + half)
+
+
+def test_a_face_the_detector_finds_on_a_torso_is_blurred(gsc, monkeypatch):
+    x, y = Figure(at=(230, 260)).torso_at
+    _, out = both(gsc, monkeypatch, "blur", faces=[(x - 12, y - 12, x + 12, y + 12)])
+    assert detail(out, disc((x, y), 12)) < 12
+
+
+def test_two_people_in_one_mask_with_one_pose_do_not_show(gsc, monkeypatch):
+    figs, out = both(gsc, monkeypatch, "blur", poses=lambda figs: [figs[0].pose],
+                     masks=lambda figs: [figs[0].mask | figs[1].mask])
+    assert render.made == {"covered_whole": 1.0}
+    for f in figs:
+        assert detail(out, f.mask) < 20
+
+
+def test_the_share_of_frames_covered_whole_is_none_when_both_heads_are_placed(gsc, monkeypatch):
+    both(gsc, monkeypatch, "blur")
+    assert render.made == {"covered_whole": 0.0}
+
+
+def test_a_head_without_a_face_box_is_blurred_when_the_other_has_one(gsc, monkeypatch):
+    first = Figure(at=(230, 260))
+    figs, out = both(gsc, monkeypatch, "animegan", faces=[face_box(first)])
+    assert detail(out, figs[1].head) < 20
+
+
+def test_the_cartoon_face_lies_on_top_of_the_blur(gsc, monkeypatch):
+    first = Figure(at=(230, 260))
+    figs, out = both(gsc, monkeypatch, "animegan", faces=[face_box(first)])
+    middle = disc(figs[0].pose[0, :2], 5)
+    assert out[..., 0][middle].mean() > 200  # the white tile
+    assert detail(out, figs[0].head & ~disc(figs[0].pose[0, :2], 17)) < 20  # around it
+
+
+def test_the_cartoon_face_is_blurred_too(gsc, monkeypatch):
+    first = Figure(at=(230, 260))
+    seen = {}
+    for blur in (True, False):
+        monkeypatch.setattr(gsc, "BLUR_ANIME_FACES", blur)
+        figs, out = both(gsc, monkeypatch, "animegan", faces=[face_box(first)], stripes=True)
+        seen[blur] = detail(out, disc(figs[0].pose[0, :2], 8))
+    assert seen[True] < 0.7 * seen[False]
+
+
+def test_the_cover_follows_a_head_that_moves_between_two_frames(gsc, monkeypatch):
+    """The masks are those of the first frame of a pair, the keypoints are of every frame."""
+    here, there = Figure(at=(230, 260)), Figure(at=(230, 340))
+    other = Figure(at=(620, 260))
+    assert disc(here.torso_at, 5)[there.head].any(), "the head must move onto the torso"
+    frames = [textured_frame(), textured_frame()]
+    frames[1][0, 0] = 255  # tells the second frame
+    models = (FakeSeg([here.mask | there.mask, other.mask]), FakeAnime(), FakeDetector(),
+              lambda f: np.array([(there if f[0, 0, 0] == 255 else here).pose, other.pose]))
+    first, second = render(gsc, monkeypatch, models, frames, "blur")
+    assert detail(first, here.head) < 12
+    assert detail(second, there.head) < 12
+
+
+def test_what_closing_the_masks_adds_is_covered_too(gsc, monkeypatch):
+    seen = {}
+
+    def spy(*args, **kwargs):
+        seen.update(kwargs)
+        return head_cover(*args, **kwargs)
+
+    head_cover = gsc.head_cover
+    monkeypatch.setattr(gsc, "head_cover", spy)
+    gap = (slice(200, 203), slice(None))
+
+    def split(figs):
+        masks = [f.mask.copy() for f in figs]
+        for m in masks:
+            m[gap] = False
+        return masks
+
+    figs, _ = both(gsc, monkeypatch, "blur", masks=split)
+    assert seen["area"][gap][figs[0].mask[gap]].any()
+
+
+def test_the_blur_is_whole_up_to_the_edge_of_the_mask(gsc):
+    frame, mask = textured_frame(), disc((300, 200), 60)
+    whole = gsc._hide(frame, np.ones(SHAPE, bool), 10)
+    out = gsc._hide(frame, mask, 10)
+    assert np.abs(out.astype(int) - whole)[mask].max() <= 12
+
+
+def test_the_manifest_records_how_a_clip_was_made(gsc, tmp_path, monkeypatch):
+    import json
+
+    (tmp_path / "data").mkdir()
+    (tmp_path / "live").mkdir()
+    (tmp_path / "data" / "throws.json").write_text('{"throws": {}}')
+    monkeypatch.setattr(gsc, "APP_DIR", tmp_path)
+    monkeypatch.setattr(gsc, "STAGE_DIR", tmp_path / "stage")
+    monkeypatch.setattr(gsc, "CLIPS_OUT", tmp_path / "live")
+    monkeypatch.setattr(gsc, "MANIFEST", tmp_path / "manifest.json")
+    monkeypatch.setattr(gsc, "_index_videos", lambda: {"v": ("in.mp4", None)})
+    monkeypatch.setattr(gsc, "_rep_segments", lambda demos: [(0.0, 1.0)])
+    monkeypatch.setattr(gsc.fc, "build_catalog",
+                        lambda: {"pin": {"clips": [{"video_id": "v"}]}})
+    monkeypatch.setattr(gsc, "_load_models", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["generate_stylized_clips.py"])
+
+    def make(models, src, start, dur, out, mode):
+        out.write_bytes(b"clip")
+        return {"covered_whole": 0.25}
+
+    monkeypatch.setattr(gsc, "process_clip", make)
+    gsc.main()
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    ((name, rec),) = manifest["clips"].items()
+    assert (rec["head_cover"], rec["covered_whole"]) == (gsc.HEAD_COVER, 0.25)
+    assert gsc._is_stylized(manifest, name)
