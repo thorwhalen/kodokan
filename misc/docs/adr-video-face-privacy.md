@@ -25,7 +25,7 @@ Treatment is chosen **per technique category**:
 | Category | Treatment | Why |
 |---|---|---|
 | **Nage-waza** (standing throws) | **AnimeGAN cartoon face** | Faces are frontal enough to detect; the anime look is the intended aesthetic. |
-| **Katame-waza** (pins/chokes) | **Head-band blur** (per-person YOLO mask, no detection needed) | Guarantees coverage where detection fails. |
+| **Katame-waza** (pins/chokes) | **Head blur** (body keypoints, and the whole person where they are missing; see the update below) | Covers heads where face detection fails. |
 
 Category is read from `data/throws.json` (`category` present → throw → animegan; empty → pin → blur).
 
@@ -41,10 +41,12 @@ Pins are `blur` in both variants. After review we'll pick one and make it unifor
 
 **Update 2026-10-19 (#37):** the manifest is now uniform — every throw clip is `anime_plus_blur` — so the generator's `BLUR_ANIME_FACES` default is now `1`, and new clips (the extra demo repetitions #37 exposed) get the same treatment as the live ones.
 
+**Update 2026-12-23, how heads are found:** both treatments now place heads from body keypoints (`examples/head_regions.py`), so it does not matter whether a judoka stands, lies or is upside down, and the region and its blur follow the judoka's size in the picture. RetinaFace also looks at the frame's three quarter turns; a box it finds only ever adds to the cover. A pixel of a person stays visible only along the torso or a limb of a judoka whose head was placed. With fewer than two heads placed, both judoka are blurred whole for that frame: a frame that shows too little is accepted, one that shows a face is not. The manifest records it per clip as `head_cover`; a clip recorded without the current value counts as not stylized, so `--check` lists it and the next run makes it again.
+
 ## How to change later
 
 The per-clip record is **`misc/docs/face_privacy_manifest.json`** (keyed by clip filename →
-`{throw, mode, blur_anime}`). The generator maintains it.
+`{throw, mode, blur_anime, head_cover}`). The generator maintains it.
 
 - **Make all throws `anime_plus_blur`** (add blur to the initial 284): a **cheap post-pass** —
   re-detect + blur the face region on the *already-stylized* clips; **no AnimeGAN re-run** needed
@@ -58,4 +60,4 @@ The knob in the generator is the module flag **`BLUR_ANIME_FACES`** (env `BLUR_A
 
 - The deployed app is temporarily **mixed** (284 throws anime-only, later throws anime+blur)
   by design, to enable side-by-side comparison. This is intentional and reversible.
-- Nothing is ever left fully exposed: pins always blur, throws always get at least the anime face.
+- Pins always blur; throws get the anime face, and a blur wherever a head has none.
