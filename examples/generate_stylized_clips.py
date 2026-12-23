@@ -8,6 +8,9 @@ Pipeline per clip (one demo repetition of one throw):
   -> face transform            (insightface RetinaFace detection, gated to the person mask +
                                short hold; AnimeGANv2 face_paint on a context-padded crop,
                                composited into a feathered ellipse) — a cartoon face, not a blur
+  -> head cover                (body keypoints + faces found any way up → ``head_regions``): every
+                               head is blurred under its cartoon face, and so is any part of a
+                               person that the keypoints do not account for
 
 Run it AFTER ``generate_webapp_clips.py``: that cutter writes the catalog and plain clips; this
 pass replaces every live clip not yet recorded in the face-privacy manifest with its stylized
@@ -16,17 +19,17 @@ never the app directory) and moved over its plain twin as soon as it is done, so
 resumable and the live dir never holds a half-written file. Filenames match, so throws.json /
 catalog.json are unchanged. ``--restyle`` re-renders clips the manifest already covers.
 
-A clip counts as stylized only when the manifest records it AND the live file's sha256 matches
-the hash recorded when it was stylized — so a clip the cutter re-cut plain (``--force``, or a
-deleted-and-regenerated file) is detected and re-stylized, never shipped with real faces.
+A clip counts as stylized only when the manifest records it with the current head cover AND the
+live file's sha256 matches the hash recorded when it was stylized — so a clip the cutter re-cut
+plain (``--force``, or a deleted-and-regenerated file) is detected and re-stylized, never shipped
+with real faces. ``covered_whole`` in the manifest is the share of a clip's frames with
+fewer than two heads placed, where whoever is shown is blurred whole: look at it on a few clips before a full run.
 
   --check          exit 1 (listing them) if any catalog clip is not verifiably stylized —
                    run it before pushing clips to the server
-  --adopt-unhashed one-time migration: record the hash of live files for manifest entries
-                   that predate hashing (only valid while those files are known stylized)
 
 Usage::
-  KODOKAN_DATA_DIR=~/kodokan_data PYTHONPATH=<repo> python examples/generate_stylized_clips.py [--limit N] [--only KEY] [--restyle] [--check] [--adopt-unhashed]
+  KODOKAN_DATA_DIR=~/kodokan_data PYTHONPATH=<repo> python examples/generate_stylized_clips.py [--limit N] [--only KEY] [--restyle] [--check]
 """
 
 import hashlib
@@ -46,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).parent))  # sibling example modules
 from generate_webapp_clips import (  # noqa: E402
     _APP_DATA_DIR, _index_videos, _rep_segments, APP_DIR, CLIPS_OUT, HEIGHT, MANIFEST,
 )
+from head_regions import head_cover  # noqa: E402
 from kodokan import flashcards as fc  # noqa: E402
 
 #: Rendered here, then moved over the live clip (same filesystem → atomic ``os.replace``).
@@ -59,6 +63,11 @@ ORT_PROVIDERS = ["CoreMLExecutionProvider", "CPUExecutionProvider"]
 # set BLUR_ANIME_FACES=0 for anime-only. The per-clip record of which treatment each clip got
 # lives in the manifest below. See ADR misc/docs/adr-video-face-privacy.md.
 BLUR_ANIME_FACES = os.environ.get("BLUR_ANIME_FACES", "1") == "1"
+#: How heads are found, recorded per clip in the manifest. A clip recorded with another value (or
+#: none) is made again.
+HEAD_COVER = "keypoints"
+#: Tori and uke. A frame where fewer heads are placed shows both of them blurred whole.
+N_PEOPLE = 2
 
 
 # --------------------------------------------------------------------------- #
@@ -66,7 +75,7 @@ BLUR_ANIME_FACES = os.environ.get("BLUR_ANIME_FACES", "1") == "1"
 # --------------------------------------------------------------------------- #
 
 def _load_models():
-    from kodokan.pose import _import_yolo
+    from kodokan.pose import _import_yolo, _make_rtmlib_estimator
 
     # via _import_yolo so a missing ultralytics reports the `track` extra and its
     # AGPL terms, rather than a bare ModuleNotFoundError
@@ -78,7 +87,8 @@ def _load_models():
     anime = ort.InferenceSession(str(ANIMEGAN), providers=ORT_PROVIDERS)
     det = FaceAnalysis(name="buffalo_l", allowed_modules=["detection"], providers=ORT_PROVIDERS)
     det.prepare(ctx_id=0, det_size=(640, 640), det_thresh=0.35)  # lower → catch small/turned faces
-    return seg, anime, det
+    pose = _make_rtmlib_estimator(device="cpu", mode="balanced")
+    return seg, anime, det, pose
 
 
 # --------------------------------------------------------------------------- #
@@ -94,8 +104,8 @@ def _b1(frame):
 
 
 def _person_instances(fr, seg):
-    """Return (union_mask, [per-judoka instance masks]) — per-instance is used for the head
-    safety-net so an undetected (head-down) face still gets covered."""
+    """Return (union_mask, [per-judoka instance masks]) — per-instance, so that a judoka whose
+    head is not placed can be covered whole."""
     r = seg.predict(fr, classes=[0], device=DEVICE, verbose=False)[0]
     h, w = fr.shape[:2]
     if r.masks is None:
@@ -105,18 +115,6 @@ def _person_instances(fr, seg):
             for m in r.masks.data.cpu().numpy()]
     union = np.clip(np.sum(inst, axis=0), 0, 1).astype(np.uint8) if inst else np.zeros((h, w), np.uint8)
     return union, inst
-
-
-def _head_band(mask):
-    """The top ~28% (by row extent) of a person instance mask — where the head is."""
-    ys = np.where(mask.any(axis=1))[0]
-    if len(ys) == 0:
-        return np.zeros_like(mask)
-    y0, y1 = ys[0], ys[-1]
-    cut = y0 + int((y1 - y0) * 0.28)
-    band = mask.copy()
-    band[cut:] = 0
-    return band
 
 
 def _flat_bg(frames, seg):
@@ -152,6 +150,29 @@ def _faces(det, seg, fr, pm):
         cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
         if 0 <= cy < h and 0 <= cx < w and big[cy, cx]:
             out.append((x0, y0, x1, y1))
+    return out
+
+
+def _faces_any_way_up(det, seg, fr, pm, upright=None):
+    """The boxes of :func:`_faces` on the frame (or ``upright``, when they are known) and on its
+    three quarter turns, in frame coordinates: the detector is made for upright faces, and a
+    judoka may be lying or upside down."""
+    h, w = fr.shape[:2]
+    back = (  # a point of the frame after k quarter turns (np.rot90) → where it was
+        lambda x, y: (x, y),
+        lambda x, y: (w - y, x),
+        lambda x, y: (w - x, h - y),
+        lambda x, y: (y, h - x),
+    )
+    out = []
+    for k, undo in enumerate(back):
+        if k == 0 and upright is not None:
+            out += upright
+            continue
+        turned = np.ascontiguousarray(np.rot90(fr, k)), np.ascontiguousarray(np.rot90(pm, k))
+        for x0, y0, x1, y1 in _faces(det, seg, *turned):
+            (ax, ay), (bx, by) = undo(x0, y0), undo(x1, y1)
+            out.append((min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)))
     return out
 
 
@@ -200,17 +221,29 @@ def _read(path):
     return frames, fps
 
 
-def _blur_bands(comp, bands, h, w):
-    """Feathered strong blur over the given float mask region."""
+def _blur_bands(comp, bands, h, w, faces=()):
+    """Feathered strong blur over the given float mask region, stronger for large ``faces``."""
     if bands.max() <= 0:
         return comp
     m = cv2.GaussianBlur(bands, (0, 0), 4)[..., None]
-    k = max(9, int(min(h, w) * 0.05) | 1)
+    widest = max((x1 - x0 for x0, _, x1, _ in faces), default=0)
+    k = max(9, int(max(min(h, w) * 0.05, widest * 0.6)) | 1)
     return (comp * (1 - m) + cv2.GaussianBlur(comp, (k, k), 0) * m).astype(np.uint8)
 
 
+def _hide(comp, mask, sigma):
+    """Blur the pixels of ``mask`` with ``sigma``; the soft edge lies outside of it."""
+    if not mask.any():
+        return comp
+    feather = 3
+    wide = cv2.dilate(mask.astype(np.uint8), np.ones((6 * feather + 1,) * 2, np.uint8))
+    m = cv2.GaussianBlur(wide.astype(np.float32), (0, 0), feather)[..., None]
+    return (comp * (1 - m) + cv2.GaussianBlur(comp, (0, 0), max(4.0, sigma)) * m).astype(np.uint8)
+
+
 def process_clip(models, src_video, start, dur, out_path, mode="animegan"):
-    seg, anime_sess, det = models
+    """Write the stylized clip and return what the manifest records about it, None without frames."""
+    seg, anime_sess, det, pose = models
     anime = _anime_face(anime_sess)
     tmp = str(out_path) + ".src.mp4"
     subprocess.run([FF, "-y", "-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", str(src_video),
@@ -220,7 +253,7 @@ def process_clip(models, src_video, start, dur, out_path, mode="animegan"):
     frames, fps = _read(tmp)
     os.remove(tmp)
     if not frames:
-        return False
+        return None
     h, w = frames[0].shape[:2]
     flat = _flat_bg(frames, seg)
     ker = np.ones((7, 7), np.uint8)
@@ -237,6 +270,7 @@ def process_clip(models, src_video, start, dur, out_path, mode="animegan"):
     slot_cache = {}  # slot -> (anime_bgr_tile, age)
     pm, insts = None, []
     faces, hold = [], 0
+    n_whole = 0  # frames with fewer heads placed than people, blurred whole
     for fi, f in enumerate(frames):
         if pm is None or fi % SEG_EVERY == 0:
             union, insts = _person_instances(f, seg)
@@ -244,17 +278,17 @@ def process_clip(models, src_video, start, dur, out_path, mode="animegan"):
         pmf = cv2.GaussianBlur(pm.astype(np.float32), (0, 0), 2)[..., None]
         comp = (_b1(f) * pmf + flat * (1 - pmf)).astype(np.uint8)
 
-        if mode == "blur":
-            # Guaranteed coverage for close ground techniques (katame-waza): blur every judoka's
-            # head band — no face detection needed, so nothing slips through.
-            bands = np.zeros((h, w), np.float32)
-            for im in insts:
-                bands = np.maximum(bands, _head_band(im).astype(np.float32))
-            comp = _blur_bands(comp, bands, h, w)
+        # Every frame: a head moves too far in two. The cartoon face goes on top of the blur, so
+        # that its soft rim shows no more of the head than the blur does.
+        d = _faces(det, seg, f, pm)
+        cover = head_cover(insts, pose(f), _faces_any_way_up(det, seg, f, pm, upright=d),
+                           shape=(h, w), n_people=N_PEOPLE, area=pm)
+        n_whole += cover.n_heads < N_PEOPLE
+        comp = _hide(comp, cover.mask, cover.sigma)
+        if mode == "blur":  # close ground techniques (katame-waza): no cartoon face
             proc.stdin.write(np.ascontiguousarray(comp).tobytes())
             continue
 
-        d = _faces(det, seg, f, pm)  # every frame → best coverage of turned/small heads
         if d:
             faces, hold = d, 0
         elif hold < 6:
@@ -277,17 +311,12 @@ def process_clip(models, src_video, start, dur, out_path, mode="animegan"):
             m = ell[cy0:cy1, cx0:cx1, None]
             comp[cy0:cy1, cx0:cx1] = (a * m + comp[cy0:cy1, cx0:cx1] * (1 - m)).astype(np.uint8)
             anime_cov = np.maximum(anime_cov, ell)
-        # Safety net: any person's head band NOT covered by an AnimeGAN face gets blurred.
-        safety = np.zeros((h, w), np.float32)
-        for im in insts:
-            safety = np.maximum(safety, _head_band(im).astype(np.float32) * (anime_cov < 0.4))
-        comp = _blur_bands(comp, safety, h, w)
         if BLUR_ANIME_FACES:  # optional soft blur ON TOP of the anime face (privacy > residual id leak)
-            comp = _blur_bands(comp, anime_cov, h, w)
+            comp = _blur_bands(comp, anime_cov, h, w, faces)
         proc.stdin.write(np.ascontiguousarray(comp).tobytes())
     proc.stdin.close()
     proc.wait()
-    return True
+    return {"covered_whole": round(n_whole / len(frames), 3)}
 
 
 # --------------------------------------------------------------------------- #
@@ -299,10 +328,10 @@ def _sha256(path):
 
 
 def _is_stylized(manifest, name):
-    """Recorded as stylized AND the live bytes are the ones that were stylized."""
+    """Recorded as stylized with the current head cover AND the live bytes are the ones made then."""
     rec = manifest["clips"].get(name)
     live = CLIPS_OUT / name
-    return bool(rec and rec.get("sha256") and live.exists() and _sha256(live) == rec["sha256"])
+    return bool(rec and rec.get("head_cover") == HEAD_COVER and rec.get("sha256") and live.exists() and _sha256(live) == rec["sha256"])
 
 
 def main():
@@ -314,13 +343,12 @@ def main():
         limit = int(sys.argv[sys.argv.index("--limit") + 1])
     restyle = "--restyle" in sys.argv
     check = "--check" in sys.argv
-    adopt = "--adopt-unhashed" in sys.argv
     import json
     STAGE_DIR.mkdir(parents=True, exist_ok=True)
     vindex = _index_videos()
     catalog = fc.build_catalog()
     # Category decides the face treatment: nage-waza (has a category) → AnimeGAN cartoon face;
-    # katame-waza pins (no category, overlapping heads) → guaranteed head-band blur.
+    # katame-waza pins (no category, overlapping heads) → head blur.
     throws = json.loads((APP_DIR / "data" / "throws.json").read_text())["throws"]
     def mode_for(key):
         return "animegan" if (throws.get(key, {}).get("category") or "").strip() else "blur"
@@ -329,16 +357,6 @@ def main():
     manifest.setdefault("clips", {})
     def flush_manifest():
         MANIFEST.write_text(json.dumps(manifest, indent=1))
-
-    if adopt:
-        n = 0
-        for name, rec in manifest["clips"].items():
-            if not rec.get("sha256") and (CLIPS_OUT / name).exists():
-                rec["sha256"] = _sha256(CLIPS_OUT / name)
-                n += 1
-        flush_manifest()
-        print(f"adopted {n} unhashed manifest entries", flush=True)
-        return
 
     # build the work list (throw, video, rep) with the SAME names as the live clips
     work, already = [], 0
@@ -372,9 +390,10 @@ def main():
         return
     models = _load_models()
 
-    def record(name, key, m):
+    def record(name, key, m, made):
         manifest["clips"][name] = {"throw": key, "mode": m,
                                    "blur_anime": bool(BLUR_ANIME_FACES and m == "animegan"),
+                                   "head_cover": HEAD_COVER, **made,
                                    "sha256": _sha256(CLIPS_OUT / name)}
 
     done = fail = 0
@@ -382,12 +401,13 @@ def main():
     t0 = time.time()
     for n, (key, src, start, dur, out, m) in enumerate(work, 1):
         try:
-            ok = process_clip(models, src, start, dur, out, m)
+            made = process_clip(models, src, start, dur, out, m)
+            ok = made is not None
             done += ok
             fail += (not ok)
             if ok:
                 os.replace(out, CLIPS_OUT / out.name)  # the plain cut becomes the stylized one
-                record(out.name, key, m)
+                record(out.name, key, m, made)
         except Exception as e:  # noqa: BLE001 — keep the batch going; one bad clip shouldn't stop it
             fail += 1
             print(f"  ! {out.name} ({key}): {e}", flush=True)
