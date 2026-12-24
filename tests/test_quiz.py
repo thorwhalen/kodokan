@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-pytest.importorskip("learny", reason="the quiz needs learny (extra: quiz)")
+pytest.importorskip("learny", reason="the quiz needs learny")
 
 from kodokan import learning  # noqa: E402
 from kodokan.quiz import Quiz, quiz_stores

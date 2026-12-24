@@ -65,11 +65,8 @@ storage = [
 acquire = [
     "yb",
 ]
-# The flashcard quiz picks its next question and distractors with learny
-# (learny.scheduling, learny.distractors). Not yet on PyPI: install from its repo.
-quiz = [
-    "learny",
-]
+# The flashcard quiz (kodokan.learning, kodokan.flashcards) also needs learny, which is not
+# on PyPI. It is not listed as an extra: pip could not resolve it, and `kodokan[all]` with it.
 all = [
     "rtmlib",
     "onnxruntime",
@@ -84,7 +81,6 @@ all = [
     "pyarrow",
     "dol",
     "yb",
-    "learny",
 ]
 dev = [
     "pytest>=7.0",
