@@ -24,7 +24,7 @@
 - [kodokan.viz](_autosummary/kodokan.viz.html.md): Visualize a PoseSequence.
 - [kodokan.vocab](_autosummary/kodokan.vocab.html.md): Word parts of technique names: which techniques share which part, and how often.
 - [For AI agents](ai-agents.html.md): kodokan ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 16:21 UTC from commit 84cb192 on branch main, for kodokan...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 13:02 UTC from commit 08fc1cf on branch main, for kodokan...
 
 ## Optional
 

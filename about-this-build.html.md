@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 16:21 UTC** from commit 84cb192 on branch main, for **kodokan 0.0.45** (from pyproject.toml).
+This documentation was built on **2026-12-24 13:02 UTC** from commit 08fc1cf on branch main, for **kodokan 0.0.46** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 84cb19299eda727c59232d0cf8739440376609df |
+| Commit              | 08fc1cf236087b52d9dc518054cd9f855a824f57 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/kodokan                                                            |
-| Run          | 51380115623                                                                   |
+| Run          | 51590245076                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 84cb19299eda727c59232d0cf8739440376609df (in the history of the built commit) |
+| Event commit | 08fc1cf236087b52d9dc518054cd9f855a824f57 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.28  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +47,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.45, the same as the documented version.
+Latest release: 0.0.46, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/kodokan && cd kodokan
-git checkout 84cb19299eda727c59232d0cf8739440376609df
-pip install "epythet==0.2.28"
+git checkout 08fc1cf236087b52d9dc518054cd9f855a824f57
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

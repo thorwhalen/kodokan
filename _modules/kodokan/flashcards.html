@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=dcb4eb81"></script>
+    <script src="../../_static/documentation_options.js?v=eb4c61eb"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.45" />
+  <meta name="docsearch:version" content="0.0.46" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -789,7 +789,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    The choice is learny's (:func:`learny.distractors.pick_distractors`): weighted by</span>
 <span class="sd">    ``similarity``, uniform when it knows nothing of the target.</span>
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">learny.distractors</span><span class="w"> </span><span class="kn">import</span> <span class="n">pick_distractors</span>  <span class="c1"># the ``quiz`` extra</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">learny.distractors</span><span class="w"> </span><span class="kn">import</span> <span class="n">pick_distractors</span>  <span class="c1"># not on PyPI: only the quiz needs it</span>
 
     <span class="k">return</span> <span class="n">pick_distractors</span><span class="p">(</span>
         <span class="n">target_key</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">similarity</span><span class="o">=</span><span class="n">similarity</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span> <span class="ow">or</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">()</span>
