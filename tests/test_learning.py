@@ -2,7 +2,7 @@
 
 import pytest
 
-pytest.importorskip("learny", reason="the quiz needs learny (extra: quiz)")
+pytest.importorskip("learny", reason="the quiz needs learny")
 import random
 from datetime import datetime, timedelta, timezone
 

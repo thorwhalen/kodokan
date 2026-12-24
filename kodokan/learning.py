@@ -28,15 +28,26 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import datetime
 
-from learny.scheduling import (
-    DEFAULT_STRATEGY,
-    STRATEGIES,
-    Selection,
-    Strategy,
-    list_strategies,
-    make_strategy,
+#: Said when the quiz is used without learny, which pip cannot install by name.
+NEEDS_LEARNY = (
+    "The flashcard quiz needs learny, which is not on PyPI. "
+    "The rest of kodokan works without it."
 )
-from learny.tracing import Response
+
+try:
+    from learny.scheduling import (
+        DEFAULT_STRATEGY,
+        STRATEGIES,
+        Selection,
+        Strategy,
+        list_strategies,
+        make_strategy,
+    )
+    from learny.tracing import Response
+except ModuleNotFoundError as error:
+    if (error.name or "").partition(".")[0] != "learny":
+        raise
+    raise ModuleNotFoundError(NEEDS_LEARNY, name="learny") from error
 
 __all__ = [
     "RECORD_FIELDS",
