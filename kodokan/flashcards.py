@@ -70,7 +70,9 @@ def confusable_distractors(target_key, keys, *, n, similarity=None, rng=None) ->
     The choice is learny's (:func:`learny.distractors.pick_distractors`): weighted by
     ``similarity``, uniform when it knows nothing of the target.
     """
-    from learny.distractors import pick_distractors  # not on PyPI: only the quiz needs it
+    from learny.distractors import (
+        pick_distractors,
+    )  # not on PyPI: only the quiz needs it
 
     return pick_distractors(
         target_key, keys, n=n, similarity=similarity, rng=rng or random.Random()
