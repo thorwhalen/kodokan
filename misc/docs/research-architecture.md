@@ -273,8 +273,7 @@ and has **no playlist iteration** — that's the gap. Recommended (fact-checked)
   `cookies_from_browser=('safari',)`, `extractor_args={'youtube': {'player_client': ['web_safari']}}`, retries;
   document `bgutil-ytdlp-pot-provider` as the escalation. A one-shot batch from a residential Mac IP usually
   just works [59]. Add a `check_requirements` for **ffmpeg** (needed for the merge).
-- **Legal:** yt-dlp is legal; downloading these third-party demos conflicts with YouTube ToS, but personal,
-  offline **educational/research** use of public material is the low-risk case — store `webpage_url`, don't redistribute.
+- **Terms:** see [How the clips are obtained, and under which terms](data-sources.md#how-the-clips-are-obtained-and-under-which-terms). Store `webpage_url` with every clip.
 
 ---
 

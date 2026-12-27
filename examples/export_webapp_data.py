@@ -3,7 +3,8 @@
 Produces ``catalog.json`` consumed by the apps.thorwhalen.com/kodokan frontend:
 per technique a clean name + the source clips (YouTube videoId + a short loop
 segment start/end) + the most pose-confusable techniques (for distractors). Media
-is played as **looping YouTube IFrame segments** (no redistribution).
+is played as **looping YouTube IFrame segments**. For an app
+that serves its own clip files, use ``generate_webapp_clips.py`` instead.
 
 Usage::
     PYTHONPATH=<repo> python examples/export_webapp_data.py [OUT.json]

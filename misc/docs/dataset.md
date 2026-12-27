@@ -7,7 +7,7 @@ playlist: download → tracked two-person pose → demo segmentation → `dol` s
 
 ```bash
 # downloads #002–#011 (idempotent), runs tracked pose + segmentation, writes the stores
-PYTHONPATH=<repo> python examples/batch_pipeline.py --items 2:11 --device mps
+PYTHONPATH=<repo> python examples/batch_pipeline.py --download --items 2:11 --device mps
 PYTHONPATH=<repo> python examples/dataset_overview.py    # stats + contact sheet
 ```
 
