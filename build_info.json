@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T13:02:31Z",
+  "built_at": "2026-12-27T12:42:15Z",
   "package": {
     "name": "kodokan",
-    "version": "0.0.46",
+    "version": "0.0.47",
     "display_name": "kodokan",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "08fc1cf236087b52d9dc518054cd9f855a824f57",
-    "short_commit": "08fc1cf",
+    "commit": "3759d9477fb590fe95db6188e28e586921edc639",
+    "short_commit": "3759d94",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/kodokan",
-    "commit_url": "https://github.com/thorwhalen/kodokan/commit/08fc1cf236087b52d9dc518054cd9f855a824f57",
+    "commit_url": "https://github.com/thorwhalen/kodokan/commit/3759d9477fb590fe95db6188e28e586921edc639",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/kodokan",
-    "sha": "08fc1cf236087b52d9dc518054cd9f855a824f57",
+    "sha": "3759d9477fb590fe95db6188e28e586921edc639",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51590245076",
-    "run_url": "https://github.com/thorwhalen/kodokan/actions/runs/51590245076",
+    "run_id": "52109947814",
+    "run_url": "https://github.com/thorwhalen/kodokan/actions/runs/52109947814",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.46",
+    "latest": "0.0.47",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/kodokan && cd kodokan\ngit checkout 08fc1cf236087b52d9dc518054cd9f855a824f57\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/kodokan && cd kodokan\ngit checkout 3759d9477fb590fe95db6188e28e586921edc639\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

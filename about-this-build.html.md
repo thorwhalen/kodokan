@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-24 13:02 UTC** from commit 08fc1cf on branch main, for **kodokan 0.0.46** (from pyproject.toml).
+This documentation was built on **2026-12-27 12:42 UTC** from commit 3759d94 on branch main, for **kodokan 0.0.47** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 08fc1cf236087b52d9dc518054cd9f855a824f57 |
+| Commit              | 3759d9477fb590fe95db6188e28e586921edc639 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/kodokan                                                            |
-| Run          | 51590245076                                                                   |
+| Run          | 52109947814                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 08fc1cf236087b52d9dc518054cd9f855a824f57 (in the history of the built commit) |
+| Event commit | 3759d9477fb590fe95db6188e28e586921edc639 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.46, the same as the documented version.
+Latest release: 0.0.47, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/kodokan && cd kodokan
-git checkout 08fc1cf236087b52d9dc518054cd9f855a824f57
+git checkout 3759d9477fb590fe95db6188e28e586921edc639
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
