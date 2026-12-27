@@ -6,7 +6,7 @@ writing results to the Parquet pose store and JSON segments store. Prints a
 summary table.
 
 Usage::
-    PYTHONPATH=<repo> python examples/batch_pipeline.py --items 2:11
+    PYTHONPATH=<repo> python examples/batch_pipeline.py --download --items 2:11
 """
 
 import argparse

@@ -41,7 +41,7 @@ on a fresh machine. Sizes are indicative (a ~1.3 GB build).
 export KODOKAN_DATA_DIR=~/kodokan_data          # or wherever you want it
 
 # 1. clips/ + pose/ + pose/segments/  (downloads + tracked pose + segmentation)
-PYTHONPATH=. python examples/batch_pipeline.py --items 2:31 --device mps
+PYTHONPATH=. python examples/batch_pipeline.py --download --items 2:31 --device mps
 
 # 2. (optional) second source for cross-clip recognition — see data-sources.md
 #    kodokan.acquire.download_source(source="efficient_judo") into clips_efficient_judo/
