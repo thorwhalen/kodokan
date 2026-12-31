@@ -35,6 +35,7 @@ def test_a_problem_is_issued_then_answered_once_into_the_record_schema():
     record = quiz.submit(problem.problem_id, problem.correct_index, response_time_ms=2500)
     assert set(learning.RECORD_FIELDS) <= set(record)
     assert record["correct"] and record["score"] == 1.0 and record["session_id"] == "s1"
+    assert record["rendering"] is None  # the quiz draws nothing: only the caller can say
     assert record["ts_presented"] < record["ts_answered"] and not quiz.problems
     assert quiz.history("ana") == [record]
     with pytest.raises(KeyError):

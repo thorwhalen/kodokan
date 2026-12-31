@@ -80,6 +80,7 @@ RECORD_FIELDS = (
     "response_time_ms",
     "ts_presented",
     "ts_answered",
+    "rendering",  # how the question was drawn: a learny rendering id; None = not said
 )
 
 #: The ``meta['pattern']`` a kodokan quiz round is: pick the match among k options.
@@ -118,6 +119,7 @@ def to_response(record: dict) -> Response:
             "spec": record.get("strategy_key"),
             "credit": record.get("score"),
             "pattern": CHOICE_PATTERN,
+            "rendering": record.get("rendering"),
         }.items()
         if value is not None
     }

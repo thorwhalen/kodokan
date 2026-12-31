@@ -189,10 +189,13 @@ class Quiz:
         *,
         timed_out: bool = False,
         response_time_ms: int | None = None,
+        rendering: str | None = None,
     ) -> dict:
         """Score an issued problem, store the record, and return it.
 
-        ``chosen_index`` is None for a timeout. A problem is answered once.
+        ``chosen_index`` is None for a timeout. A problem is answered once. ``rendering`` is how
+        the surface drew it (an id of ``learny.game_dials``, such as ``'buttons'``): this quiz
+        draws nothing, so ``None`` means not said.
 
         :raises KeyError: if ``problem_id`` was never issued, or was already answered.
         :raises ValueError: if ``chosen_index`` is not one of the choices.
@@ -236,6 +239,7 @@ class Quiz:
             "response_time_ms": response_time_ms,
             "ts_presented": issued["ts_presented"],
             "ts_answered": ts,
+            "rendering": rendering,
         }
         self.responses[
             f"{issued['user']}__{ts}__{record['response_id']}.json".replace(":", "-")
