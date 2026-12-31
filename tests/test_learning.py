@@ -158,3 +158,5 @@ def test_adapter_maps_record_fields_to_response():
     assert r.meta["credit"] == 0.4 and r.score is None  # credit is not the ordered score
     assert r.meta["shown"] == ["a", "x", "y", "z"]
     assert (r.meta["session"], r.meta["spec"], r.meta["pattern"]) == ("s1", "sm2", "M1")
+    assert "rendering" not in r.meta  # a row from before the field
+    assert L.to_response({**rec, "rendering": "buttons"}).meta["rendering"] == "buttons"

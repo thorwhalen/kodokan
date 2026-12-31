@@ -212,8 +212,13 @@ def log_response(
     store=None,
     similarity=None,
     timestamp: str | None = None,
+    rendering: str | None = None,
 ) -> dict:
-    """Record a response (datetime + exact problem + choice + correctness + score)."""
+    """Record a response (datetime + exact problem + choice + correctness + score).
+
+    ``rendering`` says how the question was drawn (learny's ``meta["rendering"]``); left out of
+    the record when not given, never guessed.
+    """
     store = store if store is not None else responses_store()
     ts = timestamp or datetime.now(timezone.utc).isoformat()
     chosen_key = problem.choices[chosen_index]["key"]
@@ -227,6 +232,7 @@ def log_response(
         "chosen_key": chosen_key,
         "correct": bool(problem.is_correct(chosen_index)),
         "score": score_response(problem.target_key, chosen_key, similarity=similarity),
+        **({"rendering": rendering} if rendering is not None else {}),
     }
     store[f"{user}__{ts}.json".replace(":", "-")] = (
         rec  # filesystem-safe (no '/' subdir, no ':')
